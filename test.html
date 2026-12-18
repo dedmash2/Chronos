@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e14">
+<title>CHRONOS</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --bg:#0c0e14;
+ --card:#161a24;
+ --border:#303342;
+ --gold:#dfbd79;
+ --text:#ece9e2;
+ --muted:#9299ad;
+ --green:#65d8a6;
+ --red:#ee818d;
+}
+body{
+ margin:0;
+ background:var(--bg);
+ color:var(--text);
+ font:15px system-ui,sans-serif;
+}
+#app{
+ max-width:650px;
+ margin:auto;
+ padding:19px 16px 110px;
+}
+header{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:12px 0;
+}
+.logo{
+ font:25px Georgia,serif;
+ letter-spacing:4px;
+ color:var(--gold);
+}
+h2{
+ font:26px Georgia,serif;
+ margin:22px 0 8px;
+}
+h3{
+ font-size:12px;
+ text-transform:uppercase;
+ letter-spacing:2px;
+ color:var(--gold);
+ margin:24px 0 12px;
+}
+.card{
+ background:linear-gradient(135deg,#1b202c,#141720);
+ border:1px solid var(--border);
+ border-radius:16px;
+ padding:17px;
+ margin-bottom:12px;
+ overflow-wrap:anywhere;
+}
+.hero{
+ border-color:#675534;
+ background:linear-gradient(135deg,#2b261e,#191c25);
+}
+.row{
+ display:flex;
+ gap:10px;
+ align-items:center;
+ justify-content:space-between;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+.grid .card{margin:0}
+.muted{
+ color:var(--muted);
+ font-size:13px;
+}
+.big{
+ font-size:28px;
+ font-weight:650;
+ margin:8px 0;
+ font-variant-numeric:tabular-nums;
+}
+.gold{color:var(--gold)}
+.green{color:var(--green)}
+.red{color:var(--red)}
+button,input,select,textarea{
+ font:inherit;
+ color:inherit;
+ border:1px solid var(--border);
+ border-radius:11px;
+ padding:12px;
+ background:#10131b;
+}
+input,textarea,select{
+ width:100%;
+ min-width:0;
+ margin:5px 0 10px;
+}
+button{
+ cursor:pointer;
+ transition:.15s;
+}
+button:active{
+ transform:scale(.97);
+}
+.primary{
+ background:var(--gold);
+ color:#17140f;
+ font-weight:700;
+ border:0;
+}
+.full{
+ width:100%;
+ margin:5px 0;
+}
+.danger{
+ color:var(--red);
+ background:transparent;
+ padding:7px 11px;
+}
+.item{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:14px 0;
+ border-bottom:1px solid #292d38;
+}
+.item:last-child{border:0}
+.grow{
+ flex:1;
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+.done{
+ text-decoration:line-through;
+ color:var(--muted);
+}
+.check{
+ flex-shrink:0;
+ width:32px;
+ height:32px;
+ padding:0;
+ border-radius:10px;
+}
+.checked{
+ color:#10251b;
+ background:var(--green);
+ border:0;
+}
+.progress{
+ height:7px;
+ background:#303342;
+ border-radius:10px;
+ overflow:hidden;
+ margin:14px 0 7px;
+}
+.progress div{
+ height:100%;
+ background:linear-gradient(90deg,#987136,#efd49a);
+ border-radius:10px;
+}
+nav{
+ position:fixed;
+ bottom:0;
+ left:50%;
+ transform:translateX(-50%);
+ width:100%;
+ max-width:650px;
+ background:#141720f7;
+ border-top:1px solid var(--border);
+ display:flex;
+ justify-content:space-around;
+ padding:10px 4px;
+ padding-bottom:max(12px,env(safe-area-inset-bottom));
+ z-index:5;
+}
+nav button{
+ background:none;
+ border:0;
+ font-size:11px;
+ color:var(--muted);
+ padding:5px;
+ flex:1;
+}
+nav b{
+ display:block;
+ font-size:23px;
+ margin-bottom:5px;
+}
+nav .active{color:var(--gold)}
+.clock{
+ font:36px monospace;
+ text-align:center;
+ color:var(--gold);
+ margin:18px 0;
+}
+.center{text-align:center}
+.menu{
+ display:block;
+ width:100%;
+ text-align:left;
+ font-size:16px;
+ padding:19px;
+ margin-bottom:10px;
+ background:var(--card);
+}
+label{
+ display:block;
+ color:var(--muted);
+ font-size:13px;
+}
+details summary{
+ cursor:pointer;
+ color:var(--gold);
+ padding:5px 0;
+}
+#warning{
+ color:var(--red);
+ font-size:13px;
+}
+.empty{
+ padding:16px 0;
+ text-align:center;
+ color:var(--muted);
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+<header>
+ <div class="logo">⚜ CHRONOS</div>
+ <button onclick="go('settings')">⚙</button>
+</header>
+<div id="warning"></div>
+<main id="content"></main>
+</div>
+
+<nav id="nav"></nav>
+
+<script>
+const $=id=>document.getElementById(id)
+const val=id=>$(id).value.trim()
+const num=id=>Number(val(id))
+const pad=n=>String(n).padStart(2,'0')
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2)
+
+function localDate(d=new Date()){
+ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
+}
+const today=()=>localDate()
+const parseDate=s=>new Date(s+'T12:00:00')
+
+function dateLabel(s){
+ return parseDate(s).toLocaleDateString('ru-RU',{
+  day:'numeric',month:'long'
+ })
+}
+
+function dayNumber(s){
+ const d=parseDate(s)
+ return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000
+}
+
+function daysLeft(s){
+ return dayNumber(s)-dayNumber(today())
+}
+
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;',
+  '"':'&quot;',"'":'&#39;'
+ }[c]))
+}
+
+const money=n=>new Intl.NumberFormat('ru-RU',{
+ style:'currency',currency:'RUB',
+ maximumFractionDigits:2
+}).format(n)
+
+const defaults={
+ tasks:[],habits:[],transactions:[],
+ workouts:[],goals:[],events:[],sessions:[],
+ timer:null,
+ settings:{
+  name:'',
+  workStart:'09:00',
+  workEnd:'18:00',
+  workDays:'1,2,3,4,5',
+  reserve:0,
+  bills:0,
+  startBalance:0
+ }
+}
+
+let db=JSON.parse(JSON.stringify(defaults))
+let page='home'
+let selected=today()
+
+function loadData(data){
+ for(const k of Object.keys(defaults)){
+  if(Array.isArray(defaults[k])&&!Array.isArray(data[k])){
+   throw Error('Некорректные данные')
+  }
+ }
+ for(const k of Object.keys(defaults)){
+  if(Array.isArray(defaults[k])){
+   for(const item of data[k]){
+    if(!item||!/^[a-z0-9]+$/.test(item.id)){
+     throw Error('Некорректная запись')
+    }
+   }
+  }
+ }
+ return {
+  ...defaults,...data,
+  settings:{...defaults.settings,...data.settings}
+ }
+}
+
+try{
+ const stored=localStorage.getItem('chronos_v1')
+ if(stored)db=loadData(JSON.parse(stored))
+}catch(e){
+ $('warning').textContent='Не удалось загрузить данные. Проверь хранилище браузера.'
+}
+
+function save(){
+ try{
+  localStorage.setItem('chronos_v1',JSON.stringify(db))
+ }catch(e){
+  $('warning').textContent='Сохранение недоступно! Сделай экспорт данных.'
+ }
+}
+
+function refresh(){
+ save()
+ render()
+}
+
+function go(p){
+ page=p
+ render()
+ window.scrollTo(0,0)
+}
+
+function add(key,obj){
+ db[key].push({id:uid(),...obj})
+ refresh()
+}
+
+function removeItem(key,id){
+ if(!confirm('Удалить запись?'))return
+ db[key]=db[key].filter(x=>x.id!==id)
+ refresh()
+}
+
+function del(k,id){
+ return `<button class="danger"
+ onclick="removeItem('${k}','${id}')">×</button>`
+}
+
+function empty(text='Здесь пока пусто'){
+ return `<div class="empty">${esc(text)}</div>`
+}
+
+function progress(n){
+ const p=Math.max(0,Math.min(100,Number(n)||0))
+ return `<div class="progress">
+ <div style="width:${p}%"></div></div>`
+}
+
+function nextPayment(){
+ const now=new Date()
+ const list=[]
+ for(let i=0;i<3;i++){
+  const y=now.getFullYear()
+  const m=now.getMonth()+i
+  const last=new Date(y,m+1,0).getDate()
+  for(const day of [15,30]){
+   const d=new Date(y,m,Math.min(day,last),12)
+   if(d.getDay()===6)d.setDate(d.getDate()-1)
+   if(d.getDay()===0)d.setDate(d.getDate()-2)
+   const date=localDate(d)
+   const left=daysLeft(date)
+   if(left>=0)list.push({
+    date,left,name:day===15?'Зарплата':'Аванс'
+   })
+  }
+ }
+ return list.sort((a,b)=>a.left-b.left)[0]
+}
+
+function balance(){
+ return db.transactions.reduce(
+  (s,x)=>s+Number(x.amount),
+  Number(db.settings.startBalance)
+ )
+}
+
+function workDay(date){
+ const day=parseDate(date).getDay()
+ return db.settings.workDays.split(',').includes(String(day))
+}
+
+function tasksFor(date){
+ return db.tasks.filter(t=>t.date===date)
+ .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))
+}
+
+function toggleTask(id){
+ const t=db.tasks.find(x=>x.id===id)
+ t.done=!t.done
+ refresh()
+}
+
+function taskList(date){
+ const list=tasksFor(date)
+ let html=''
+ if(workDay(date)){
+  html+=`<div class="item">
+  <span class="gold">⚔</span>
+  <div class="grow">
+  Техническая поддержка
+  <div class="muted">
+  ${esc(db.settings.workStart)} — ${esc(db.settings.workEnd)}
+  </div></div></div>`
+ }
+ html+=list.map(t=>`
+ <div class="item">
+ <button class="check ${t.done?'checked':''}"
+ onclick="toggleTask('${t.id}')">${t.done?'✓':''}</button>
+ <div class="grow ${t.done?'done':''}">
+ ${esc(t.name)}
+ <div class="muted">${esc(t.time||'Без времени')}
+ ${t.end?' — '+esc(t.end):''}</div>
+ </div>
+ ${del('tasks',t.id)}
+ </div>`).join('')
+ return html||empty('Свободный день')
+}
+
+function habitDone(h){
+ return h.dates.includes(today())
+}
+
+function toggleHabit(id){
+ const h=db.habits.find(x=>x.id===id)
+ if(habitDone(h)){
+  h.dates=h.dates.filter(d=>d!==today())
+ }else h.dates.push(today())
+ refresh()
+}
+
+function streak(h){
+ let d=new Date()
+ let count=0
+ if(!habitDone(h))d.setDate(d.getDate()-1)
+ while(h.dates.includes(localDate(d))){
+  count++
+  d.setDate(d.getDate()-1)
+ }
+ return count
+}
+
+function habitList(){
+ return db.habits.map(h=>`
+ <div class="item">
+ <button class="check ${habitDone(h)?'checked':''}"
+ onclick="toggleHabit('${h.id}')">
+ ${habitDone(h)?'✓':''}</button>
+ <div class="grow">${esc(h.name)}
+ <div class="muted">🔥 ${streak(h)} дн. ·
+ Всего ${h.dates.length}</div>
+ </div>
+ ${del('habits',h.id)}
+ </div>`).join('')||empty('Добавь первую привычку')
+}
+
+function eventCountdown(e){
+ const n=daysLeft(e.date)
+ return n===0?'Сегодня':n>0?`${n} дн.`:`Прошло ${-n} дн.`
+}
+
+function home(){
+ const p=nextPayment()
+ const tasks=tasksFor(today())
+ const all=tasks.length+db.habits.length
+ const done=tasks.filter(t=>t.done).length+
+ db.habits.filter(habitDone).length
+ const pct=all?Math.round(done/all*100):0
+ const events=db.events.filter(e=>daysLeft(e.date)>=0)
+ .sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3)
+
+ return `
+ <div class="muted">${new Date().toLocaleDateString('ru-RU',{
+  weekday:'long',day:'numeric',month:'long',year:'numeric'
+ })}</div>
+ <h2>${db.settings.name?
+ 'Привет, '+esc(db.settings.name):'Твой день'}</h2>
+
+ <div class="card hero">
+ <div class="row">
+ <span>◈ Прогресс дня</span>
+ <b class="gold">${pct}%</b>
+ </div>
+ ${progress(pct)}
+ <div class="muted">Выполнено ${done} из ${all}</div>
+ </div>
+
+ <div class="grid">
+ <div class="card" onclick="go('money')">
+ <div class="muted">Казна</div>
+ <div class="gold" style="font-size:21px;margin-top:8px">
+ ${money(balance())}</div></div>
+ <div class="card" onclick="go('money')">
+ <div class="muted">${p.name} · ${dateLabel(p.date)}</div>
+ <div style="font-size:21px;margin-top:8px">
+ ${p.left===0?'Сегодня':p.left+' дн.'}</div>
+ </div></div>
+
+ <h3>◈ Текущая деятельность</h3>
+ ${timerCard()}
+
+ <h3>◈ Расписание</h3>
+ <div class="card">${taskList(today())}
+ <button class="full" onclick="selected=today();go('plan')">
+ + Запланировать дело
+ </button></div>
+
+ <h3>◈ Привычки</h3>
+ <div class="card">${habitList()}
+ <button class="full" onclick="go('habits')">
+ Управление привычками</button></div>
+
+ <h3>◈ Ближайшие события</h3>
+ <div class="card">
+ ${events.map(e=>`<div class="item">
+ <div class="grow">🎁 ${esc(e.name)}</div>
+ <span class="gold">${eventCountdown(e)}</span>
+ </div>`).join('')||empty('Нет предстоящих событий')}
+ <button class="full" onclick="go('events')">
+ Все события</button></div>`
+}
+
+function plan(){
+ return `
+ <h2>📅 Планировщик</h2>
+ <div class="card">
+ <div class="row">
+ <button onclick="shiftDay(-1)">‹</button>
+ <input type="date" value="${esc(selected)}"
+ onchange="if(this.value){selected=this.value;render()}">
+ <button onclick="shiftDay(1)">›</button>
+ </div>
+ <button class="full" onclick="selected=today();render()">
+ Сегодня</button>
+ </div>
+
+ <div class="card">
+ <h3>Новое дело</h3>
+ <input id="taskName" placeholder="Что нужно сделать?">
+ <div class="grid">
+ <label>Начало<input type="time" id="taskTime"></label>
+ <label>Окончание<input type="time" id="taskEnd"></label>
+ </div>
+ <button class="primary full" onclick="addTask()">
+ + Добавить задачу</button>
+ </div>
+
+ <h3>◈ ${dateLabel(selected)}</h3>
+ <div class="card">${taskList(selected)}</div>`
+}
+
+function shiftDay(n){
+ const d=parseDate(selected)
+ d.setDate(d.getDate()+n)
+ selected=localDate(d)
+ render()
+}
+
+function addTask(){
+ const name=val('taskName')
+ if(!name)return
+ const time=val('taskTime')
+ const end=val('taskEnd')
+ if(time&&end&&end<=time){
+  return alert('Окончание должно быть позже начала')
+ }
+ add('tasks',{name,time,end,date:selected,done:false})
+}
+
+function habits(){
+ return `<h2>🔥 Привычки</h2>
+ <div class="card">
+ <input id="habitName" placeholder="Например, изучать Python">
+ <button class="primary full" onclick="
+ if(val('habitName'))add('habits',{
+ name:val('habitName'),dates:[]})">
+ + Добавить привычку</button>
+ </div>
+ <div class="card">${habitList()}</div>`
+}
+
+function duration(ms){
+ const seconds=Math.max(0,Math.floor(ms/1000))
+ return pad(Math.floor(seconds/3600))+':'+
+ pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60)
+}
+
+function elapsed(){
+ if(!db.timer)return 0
+ return db.timer.elapsed+
+ (db.timer.start?Date.now()-db.timer.start:0)
+}
+
+function timerCard(){
+ const t=db.timer
+ return `<div class="card center">
+ ${t?`<b>${esc(t.name)}</b>`:
+ `<input id="activity" placeholder="Чем занимаешься?">`}
+ <div class="clock" id="clock">${duration(elapsed())}</div>
+ ${t?`
+ <div class="row">
+ <button class="full" onclick="pauseTimer()">
+ ${t.start?'Ⅱ Пауза':'▶ Продолжить'}</button>
+ <button class="primary full" onclick="stopTimer()">
+ ■ Завершить</button>
+ </div>`:`
+ <button class="primary full" onclick="startTimer()">
+ ▶ Начать отсчёт</button>`}
+ </div>`
+}
+
+function startTimer(){
+ db.timer={
+  name:val('activity')||'Деятельность',
+  start:Date.now(),elapsed:0,date:today()
+ }
+ refresh()
+}
+
+function pauseTimer(){
+ const t=db.timer
+ if(t.start){
+  t.elapsed=elapsed()
+  t.start=null
+ }else t.start=Date.now()
+ refresh()
+}
+
+function stopTimer(){
+ const t=db.timer
+ const ms=elapsed()
+ db.timer=null
+ add('sessions',{name:t.name,date:t.date,ms})
+}
+
+function timer(){
+ const total=db.sessions.filter(x=>x.date===today())
+ .reduce((s,x)=>s+x.ms,0)
+ return `<h2>⏳ Трекер времени</h2>
+ ${timerCard()}
+ <div class="card">
+ <div class="muted">Завершённые сессии сегодня</div>
+ <div class="big gold">${duration(total)}</div>
+ </div>
+ <h3>История</h3>
+ <div class="card">
+ ${[...db.sessions].reverse().map(x=>`
+ <div class="item">
+ <div class="grow">${esc(x.name)}
+ <div class="muted">${dateLabel(x.date)}</div></div>
+ <span class="gold">${duration(x.ms)}</span>
+ ${del('sessions',x.id)}</div>`).join('')||empty()}
+ </div>`
+}
+
+function finance(){
+ const p=nextPayment()
+ const b=balance()
+ const available=b-db.settings.reserve-db.settings.bills
+ const daily=p.left>0?
+ money(Math.max(0,Math.floor(available*100/p.left)/100)):
+ 'День выплаты'
+
+ return `<h2>💰 Казна</h2>
+ <div class="card hero">
+ <div class="muted">Текущий баланс</div>
+ <div class="big gold">${money(b)}</div>
+ <div>${p.name} — ${dateLabel(p.date)}</div>
+ <div class="muted">До выплаты: ${p.left} дн.</div>
+ </div>
+ <div class="card">
+ <div class="muted">Можно потратить в день</div>
+ <div class="big green">${daily}</div>
+ <div class="muted">С учётом резерва и предстоящих платежей</div>
+ ${available<0?`<p class="red">Не хватает ${money(-available)}</p>`:''}
+ </div>
+
+ <div class="card">
+ <h3>Новая операция</h3>
+ <input id="trName" placeholder="На что потратил / источник">
+ <input type="number" min="0" step="0.01"
+ id="trAmount" placeholder="Сумма в рублях">
+ <select id="trCategory">
+ <option>Покупки</option>
+ <option>Транспорт</option>
+ <option>Развлечения</option>
+ <option>Подписки</option>
+ <option>Жильё</option>
+ <option>Подарки</option>
+ <option>Зарплата</option>
+ <option>Аванс</option>
+ <option>Прочее</option>
+ </select>
+ <div class="grid">
+ <button class="green" onclick="transaction(1)">+ Доход</button>
+ <button class="red" onclick="transaction(-1)">− Расход</button>
+ </div>
+ </div>
+
+ <div class="card">
+ <details><summary>Настройка бюджета</summary>
+ <label>Начальный баланс
+ <input type="number" id="initial"
+ value="${Number(db.settings.startBalance)}"></label>
+ <label>Неприкосновенный запас
+ <input type="number" id="reserve"
+ value="${Number(db.settings.reserve)}"></label>
+ <label>Оставшиеся обязательные платежи
+ <input type="number" id="bills"
+ value="${Number(db.settings.bills)}"></label>
+ <button class="primary full" onclick="saveBudget()">
+ Сохранить</button>
+ </details>
+ </div>
+
+ <h3>История операций</h3>
+ <div class="card">
+ ${[...db.transactions].reverse().map(t=>`
+ <div class="item">
+ <div class="grow">${esc(t.name)}
+ <div class="muted">${esc(t.category)} · ${dateLabel(t.date)}</div>
+ </div>
+ <span class="${t.amount>=0?'green':'red'}">
+ ${t.amount>0?'+':''}${money(t.amount)}</span>
+ ${del('transactions',t.id)}</div>`).join('')||empty()}
+ </div>`
+}
+
+function saveBudget(){
+ db.settings.startBalance=num('initial')
+ db.settings.reserve=Math.max(0,num('reserve'))
+ db.settings.bills=Math.max(0,num('bills'))
+ refresh()
+}
+
+function transaction(sign){
+ const amount=num('trAmount')
+ if(!Number.isFinite(amount)||amount<=0)return
+ add('transactions',{
+  name:val('trName')||val('trCategory'),
+  category:val('trCategory'),
+  amount:sign*Math.round(amount*100)/100,
+  date:today()
+ })
+}
+
+function workouts(){
+ return `<h2>🏋 Тренировки</h2>
+ <div class="card">
+ <label>Дата<input id="wDate" type="date" value="${today()}"></label>
+ <input id="wName" placeholder="Название упражнения">
+ <div class="grid">
+ <label>Подходы<input id="sets" type="number" min="1"></label>
+ <label>Повторения<input id="reps" type="number" min="1"></label>
+ </div>
+ <label>Рабочий вес, кг
+ <input id="weight" type="number" min="0" step="0.5"></label>
+ <textarea id="wNote" placeholder="Комментарий"></textarea>
+ <button class="primary full" onclick="addWorkout()">
+ + Записать упражнение</button>
+ </div>
+ <h3>История тренировок</h3>
+ ${[...db.workouts].reverse()
+ .sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`
+ <div class="card">
+ <div class="row">
+ <b>${esc(w.name)}</b>${del('workouts',w.id)}</div>
+ <div class="muted">${esc(w.date)}</div>
+ <div class="big gold">
+ ${Number(w.sets)} × ${Number(w.reps)}
+ ${w.weight?' · '+Number(w.weight)+' кг':''}</div>
+ <div class="muted">${esc(w.note)}</div>
+ </div>`).join('')||empty('Первая тренировка ещё впереди')}`
+}
+
+function addWorkout(){
+ if(!val('wName')||!val('wDate')||
+ num('sets')<1||num('reps')<1)return
+ add('workouts',{
+  name:val('wName'),date:val('wDate'),
+  sets:num('sets'),reps:num('reps'),
+  weight:Math.max(0,num('weight')),note:val('wNote')
+ })
+}
+
+function goals(){
+ return `<h2>🎯 Долгосрочные цели</h2>
+ <div class="card">
+ <input id="gName" placeholder="Например, новый компьютер">
+ <input id="gTarget" type="number" placeholder="Целевое значение">
+ <input id="gUnit" placeholder="Единица: ₽, часы, км...">
+ <label>Срок (необязательно)
+ <input type="date" id="gDate"></label>
+ <button class="primary full" onclick="addGoal()">
+ + Создать цель</button>
+ </div>
+ ${db.goals.map(g=>{
+ const pct=Math.round(g.current/g.target*100)
+ return `<div class="card">
+ <div class="row"><b>${esc(g.name)}</b>${del('goals',g.id)}</div>
+ <div class="big gold">${Number(g.current)} / ${Number(g.target)}
+ ${esc(g.unit)}</div>
+ ${progress(pct)}
+ <div class="row">
+ <span class="muted">${g.date?'До '+esc(g.date):'Без срока'}</span>
+ <b>${pct}%</b></div>
+ ${pct>=100?'<p class="green">✓ Цель достигнута</p>':''}
+ <button class="full" onclick="updateGoal('${g.id}')">
+ Изменить прогресс</button>
+ </div>`
+ }).join('')}`
+}
+
+function addGoal(){
+ if(!val('gName')||num('gTarget')<=0)return
+ add('goals',{
+  name:val('gName'),target:num('gTarget'),
+  current:0,unit:val('gUnit'),date:val('gDate')
+ })
+}
+
+function updateGoal(id){
+ const g=db.goals.find(x=>x.id===id)
+ const s=prompt('Сколько уже достигнуто?',g.current)
+ if(s===null||s.trim()==='')return
+ const n=Number(s.replace(',','.'))
+ if(!Number.isFinite(n)||n<0)return
+ g.current=n
+ refresh()
+}
+
+function events(){
+ return `<h2>🎁 События и подарки</h2>
+ <div class="card">
+ <input id="eName" placeholder="Название события">
+ <label>Дата события<input type="date" id="eDate"></label>
+ <input type="number" id="eBudget" placeholder="Бюджет, ₽">
+ <textarea id="eIdeas" rows="4"
+ placeholder="Идеи подарков, ссылки, список подготовки..."></textarea>
+ <button class="primary full" onclick="addEvent()">
+ + Добавить событие</button>
+ </div>
+ ${[...db.events].sort((a,b)=>a.date.localeCompare(b.date))
+ .map(e=>`
+ <div class="card">
+ <div class="row">
+ <b>${esc(e.name)}</b>${del('events',e.id)}
+ </div>
+ <div class="big gold">${eventCountdown(e)}</div>
+ <div class="muted">${esc(e.date)}</div>
+ ${e.budget>0?`
+ <p>Отложено ${money(e.saved)} из ${money(e.budget)}</p>
+ ${progress(e.saved/e.budget*100)}
+ <div class="muted">
+ Осталось ${money(Math.max(0,e.budget-e.saved))}</div>`:''}
+ <p style="white-space:pre-wrap">${esc(e.ideas)}</p>
+ <div class="grid">
+ <button onclick="editEvent('${e.id}')">Заметки</button>
+ <button onclick="eventSavings('${e.id}')">Накопления</button>
+ </div>
+ <button class="full ${e.ready?'green':''}"
+ onclick="toggleReady('${e.id}')">
+ ${e.ready?'✓ Всё готово':'Отметить готовым'}</button>
+ </div>`).join('')||empty('Добавь важное событие')}`
+}
+
+function addEvent(){
+ if(!val('eName')||!val('eDate'))return
+ add('events',{
+  name:val('eName'),date:val('eDate'),
+  budget:Math.max(0,num('eBudget')),
+  ideas:val('eIdeas'),saved:0,ready:false
+ })
+}
+
+function editEvent(id){
+ const e=db.events.find(x=>x.id===id)
+ const text=prompt('Идеи и заметки',e.ideas)
+ if(text!==null)e.ideas=text
+ refresh()
+}
+
+function eventSavings(id){
+ const e=db.events.find(x=>x.id===id)
+ const s=prompt('Сколько уже отложено?',e.saved)
+ if(s===null)return
+ const n=Number(s.replace(',','.'))
+ if(Number.isFinite(n)&&n>=0)e.saved=n
+ refresh()
+}
+
+function toggleReady(id){
+ const e=db.events.find(x=>x.id===id)
+ e.ready=!e.ready
+ refresh()
+}
+
+function settings(){
+ const s=db.settings
+ return `<h2>⚙ Настройки</h2>
+ <div class="card">
+ <label>Как тебя называть?
+ <input id="userName" value="${esc(s.name)}"></label>
+ <h3>Рабочее расписание</h3>
+ <div class="grid">
+ <label>Начало смены
+ <input id="workStart" type="time" value="${esc(s.workStart)}">
+ </label>
+ <label>Конец смены
+ <input id="workEnd" type="time" value="${esc(s.workEnd)}">
+ </label></div>
+ <label>Рабочие дни</label>
+ ${['Вс','Пн','Вт','Ср','Чт','Пт','Сб'].map((n,i)=>`
+ <label style="display:inline-block;margin:9px 4px">
+ <input type="checkbox" class="workDay"
+ style="width:auto" value="${i}"
+ ${s.workDays.split(',').includes(String(i))?'checked':''}>
+ ${n}</label>`).join('')}
+ <button class="primary full" onclick="saveSettings()">
+ Сохранить</button>
+ </div>
+ <div class="card">
+ <h3>Выплаты</h3>
+ <p>Зарплата — 15 числа</p>
+ <p>Аванс — 30 числа</p>
+ <p class="muted">
+ Выходные переносятся на пятницу.
+ В феврале используется последний день месяца.
+ Официальные праздники не учитываются.
+ </p>
+ </div>
+ <div class="card">
+ <h3>Резервные копии</h3>
+ <button class="full" onclick="backup()">Скачать данные</button>
+ <label>Восстановить из файла
+ <input type="file" accept=".json,application/json"
+ onchange="restore(this.files[0])"></label>
+ <p class="muted">Файл содержит личные данные без шифрования.</p>
+ </div>
+ <p class="muted center">CHRONOS · v0.1</p>`
+}
+
+function saveSettings(){
+ db.settings.name=val('userName')
+ db.settings.workStart=val('workStart')
+ db.settings.workEnd=val('workEnd')
+ db.settings.workDays=[...document.querySelectorAll('.workDay:checked')]
+ .map(x=>x.value).join(',')
+ refresh()
+}
+
+function backup(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{
+  type:'application/json'
+ })
+ const url=URL.createObjectURL(blob)
+ const a=document.createElement('a')
+ a.href=url
+ a.download='chronos-'+today()+'.json'
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(url),10000)
+}
+
+async function restore(file){
+ if(!file)return
+ try{
+  const data=loadData(JSON.parse(await file.text()))
+  if(!confirm('Заменить текущие данные резервной копией?'))return
+  db=data
+  save()
+  go('home')
+ }catch(e){
+  alert('Не удалось восстановить данные')
+ }
+}
+
+function more(){
+ return `<h2>⚜ Разделы</h2>
+ ${[
+ ['habits','🔥 Привычки'],
+ ['workouts','🏋 Тренировки'],
+ ['goals','🎯 Долгосрочные цели'],
+ ['events','🎁 События и подарки'],
+ ['settings','⚙ Настройки']
+ ].map(([p,t])=>`
+ <button class="menu" onclick="go('${p}')">
+ ${t}<span style="float:right" class="gold">›</span>
+ </button>`).join('')}`
+}
+
+function render(){
+ const pages={
+  home,plan,habits,timer,money:finance,
+  workouts,goals,events,settings,more
+ }
+ $('content').innerHTML=pages[page]()
+ const links=[
+  ['home','⌂','Главная'],
+  ['plan','▦','Планы'],
+  ['timer','◷','Таймер'],
+  ['money','₽','Казна'],
+  ['more','☰','Ещё']
+ ]
+ $('nav').innerHTML=links.map(([p,i,t])=>
+ `<button onclick="go('${p}')"
+ class="${page===p||p==='more'&&
+ !links.slice(0,4).some(l=>l[0]===page)?'active':''}">
+ <b>${i}</b>${t}</button>`).join('')
+}
+
+setInterval(()=>{
+ if($('clock'))$('clock').textContent=duration(elapsed())
+},500)
+
+render()
+</script>
+</body>
+</html>
