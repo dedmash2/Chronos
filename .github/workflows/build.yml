@@ -1,0 +1,569 @@
+name: Build CHRONOS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Prepare CHRONOS
+        run: |
+          mkdir -p www
+
+          python3 <<'PY'
+          from pathlib import Path
+
+          source = Path("chronos.html")
+          html = source.read_text(encoding="utf-8")
+
+          html = html.replace(
+              "workStart:'09:00'",
+              "workStart:'08:45'"
+          )
+
+          html = html.replace(
+              "workEnd:'18:00'",
+              "workEnd:'17:30'"
+          )
+
+          html = html.replace(
+              "⚜ CHRONOS",
+              "◈ CHRONOS"
+          )
+
+          html = html.replace(
+              "💰 Казна",
+              "Финансы"
+          )
+
+          html = html.replace(
+              "Казна",
+              "Деньги"
+          )
+
+          html = html.replace(
+              "CHRONOS · v0.1",
+              "CHRONOS · NEON 0.2"
+          )
+
+          html = html.replace(
+              '<meta name="theme-color" content="#0c0e14">',
+              '<meta name="theme-color" content="#070a12">'
+          )
+
+          neon_css = """
+          <style>
+          :root {
+            --bg:#070a12;
+            --card:#101827;
+            --border:#203547;
+            --gold:#00e5ff;
+            --text:#e4f1ff;
+            --muted:#879db8;
+            --green:#00ff9d;
+            --red:#ff3864;
+            color-scheme:dark;
+          }
+
+          body {
+            background-color:#070a12;
+            background-image:
+              radial-gradient(
+                ellipse at 80% 0%,
+                #36136455,
+                transparent 45%
+              ),
+              linear-gradient(
+                #00e5ff04 1px,
+                transparent 1px
+              ),
+              linear-gradient(
+                90deg,
+                #00e5ff04 1px,
+                transparent 1px
+              );
+            background-size:auto,28px 28px,28px 28px;
+            background-attachment:fixed;
+          }
+
+          #app {
+            padding-top:
+              calc(16px + env(safe-area-inset-top,0px));
+            padding-bottom:
+              calc(110px + env(safe-area-inset-bottom,0px));
+          }
+
+          .logo {
+            font-family:monospace;
+            font-size:25px;
+            font-weight:900;
+            letter-spacing:3px;
+            color:#00e5ff;
+            text-shadow:0 0 18px #00e5ff60;
+          }
+
+          header {
+            border-bottom:1px solid #00e5ff25;
+            margin-bottom:17px;
+          }
+
+          h2 {
+            font-family:system-ui,sans-serif;
+            font-weight:700;
+            letter-spacing:-0.6px;
+          }
+
+          h3 {
+            color:#00e5ff;
+            letter-spacing:1.7px;
+            font-family:monospace;
+          }
+
+          .card {
+            background:
+              linear-gradient(
+                125deg,
+                #132033ed,
+                #0d1320ed
+              );
+            border:1px solid #27415b;
+            border-radius:15px;
+            box-shadow:0 8px 24px #0003;
+          }
+
+          .hero {
+            background:
+              linear-gradient(
+                115deg,
+                #073342,
+                #181631
+              );
+            border-color:#00e5ff65;
+            box-shadow:
+              0 0 20px #00e5ff0d,
+              inset 0 0 22px #00e5ff08;
+          }
+
+          input,select,textarea {
+            background:#090f1c;
+            border:1px solid #263d57;
+            outline:none;
+          }
+
+          input:focus,textarea:focus,select:focus {
+            border-color:#00e5ff;
+            box-shadow:0 0 10px #00e5ff25;
+          }
+
+          button {
+            background:#111d2e;
+            border-color:#2a435c;
+          }
+
+          .primary {
+            background:
+              linear-gradient(
+                105deg,
+                #00e5ff,
+                #00a9e8
+              );
+            color:#03121e;
+            box-shadow:0 0 14px #00e5ff22;
+          }
+
+          .progress {
+            background:#1e2d43;
+            height:8px;
+          }
+
+          .progress div {
+            background:
+              linear-gradient(
+                90deg,
+                #7955ff,
+                #00e5ff
+              );
+            box-shadow:0 0 12px #00e5ff88;
+          }
+
+          .check {
+            border:1px solid #315574;
+          }
+
+          .checked {
+            background:#00ff9d;
+            color:#041c16;
+            box-shadow:0 0 12px #00ff9d33;
+          }
+
+          .item {
+            border-color:#203046;
+          }
+
+          .clock {
+            color:#00e5ff;
+            text-shadow:0 0 20px #00e5ff44;
+          }
+
+          .big {
+            font-variant-numeric:tabular-nums;
+          }
+
+          nav {
+            background:#09111df5;
+            border-top:1px solid #00e5ff35;
+            box-shadow:0 -8px 30px #0005;
+            backdrop-filter:blur(15px);
+          }
+
+          nav .active {
+            color:#00e5ff;
+            text-shadow:0 0 15px #00e5ff70;
+          }
+
+          .menu {
+            background:
+              linear-gradient(
+                110deg,#142238,#0e1423
+              );
+            border-left:2px solid #00e5ff;
+          }
+
+          .work-panel {
+            position:relative;
+            overflow:hidden;
+            margin-top:14px;
+          }
+
+          .work-panel::after {
+            content:"";
+            position:absolute;
+            width:130px;
+            height:130px;
+            border:1px solid #00e5ff15;
+            border-radius:50%;
+            right:-50px;
+            top:-50px;
+            pointer-events:none;
+          }
+
+          .work-countdown {
+            font-family:monospace;
+            font-size:32px;
+            color:#00e5ff;
+            margin:10px 0;
+            letter-spacing:2px;
+            text-shadow:0 0 18px #00e5ff44;
+          }
+
+          .work-label {
+            font-size:11px;
+            text-transform:uppercase;
+            color:#879db8;
+            letter-spacing:1.4px;
+          }
+
+          .work-status {
+            font-size:12px;
+            color:#00ff9d;
+            font-weight:700;
+            letter-spacing:1px;
+          }
+          </style>
+          """
+
+          html = html.replace(
+              "</head>",
+              neon_css + "</head>"
+          )
+
+          work_html = """
+          <div class="card work-panel">
+            <div class="row">
+              <span id="workStatus" class="work-status">
+                ● ЗАГРУЗКА
+              </span>
+              <span class="muted">5/2</span>
+            </div>
+
+            <div style="margin:12px 0">
+              Техническая поддержка
+            </div>
+
+            <div class="row muted">
+              <span>08:45</span>
+              <span>13:00 — 13:45</span>
+              <span>17:30</span>
+            </div>
+
+            <div class="progress">
+              <div id="workProgress" style="width:0%"></div>
+            </div>
+
+            <div class="work-label"
+                 id="workLabel"
+                 style="margin-top:18px">
+              До окончания смены
+            </div>
+
+            <div id="workCountdown"
+                 class="work-countdown">
+              00:00:00
+            </div>
+
+            <div class="muted" id="workSummary"></div>
+          </div>
+          """
+
+          marker = "<h3>◈ Текущая деятельность</h3>"
+
+          if marker not in html:
+              raise RuntimeError(
+                  "Original CHRONOS HTML marker not found"
+              )
+
+          html = html.replace(
+              marker,
+              work_html + marker
+          )
+
+          work_js = """
+          <script>
+          function updateWorkPanel(){
+
+            const status = document.getElementById('workStatus')
+
+            if(!status)return
+
+            const now = new Date()
+
+            const day = now.getDay()
+
+            const current =
+              now.getHours()*3600+
+              now.getMinutes()*60+
+              now.getSeconds()
+
+            const start = 8*3600+45*60
+            const lunch = 13*3600
+            const lunchEnd = 13*3600+45*60
+            const end = 17*3600+30*60
+
+            let mode=''
+            let label=''
+            let remaining=0
+            let worked=0
+            let color='#00ff9d'
+
+            const weekend = day===0 || day===6
+
+            function nextWorkStart(){
+              const next = new Date(now)
+              next.setDate(next.getDate()+1)
+
+              while(
+                next.getDay()===0 ||
+                next.getDay()===6
+              ){
+                next.setDate(next.getDate()+1)
+              }
+
+              next.setHours(8,45,0,0)
+
+              return Math.max(
+                0,
+                Math.floor((next-now)/1000)
+              )
+            }
+
+            if(weekend){
+
+              mode='ВЫХОДНОЙ'
+              label='До следующей смены'
+              color='#a855f7'
+              remaining=nextWorkStart()
+
+            }else if(current<start){
+
+              mode='ДО НАЧАЛА РАБОТЫ'
+              label='До начала смены'
+              color='#00e5ff'
+              remaining=start-current
+
+            }else if(current<lunch){
+
+              mode='РАБОЧИЙ РЕЖИМ'
+              label='До обеда'
+              remaining=lunch-current
+              worked=current-start
+
+            }else if(current<lunchEnd){
+
+              mode='ОБЕДЕННЫЙ ПЕРЕРЫВ'
+              label='До окончания обеда'
+              remaining=lunchEnd-current
+              worked=lunch-start
+              color='#ffbd53'
+
+            }else if(current<end){
+
+              mode='РАБОЧИЙ РЕЖИМ'
+              label='До окончания смены'
+              remaining=end-current
+              worked=current-start-45*60
+
+            }else{
+
+              mode='СВОБОДНОЕ ВРЕМЯ'
+              label='До следующей смены'
+              remaining=nextWorkStart()
+              worked=8*3600
+              color='#a855f7'
+
+            }
+
+            const formatTime=seconds=>{
+              const h=Math.floor(seconds/3600)
+              const m=Math.floor(seconds/60)%60
+              const s=seconds%60
+
+              return [h,m,s].map(
+                n=>String(n).padStart(2,'0')
+              ).join(':')
+            }
+
+            status.textContent='● '+mode
+            status.style.color=color
+
+            document.getElementById(
+              'workLabel'
+            ).textContent=label
+
+            document.getElementById(
+              'workCountdown'
+            ).textContent=formatTime(remaining)
+
+            document.getElementById(
+              'workCountdown'
+            ).style.color=color
+
+            const percent=Math.min(
+              100,
+              worked/(8*3600)*100
+            )
+
+            document.getElementById(
+              'workProgress'
+            ).style.width=percent+'%'
+
+            document.getElementById(
+              'workSummary'
+            ).textContent=weekend
+              ?'Сегодня можно отдохнуть'
+              :'По графику прошло: '+
+                formatTime(worked)+
+                ' / 08:00:00'
+
+          }
+
+          updateWorkPanel()
+          setInterval(updateWorkPanel,1000)
+
+          document.addEventListener(
+            'visibilitychange',
+            updateWorkPanel
+          )
+          </script>
+          """
+
+          html = html.replace(
+              "</body>",
+              work_js + "</body>"
+          )
+
+          Path("www/index.html").write_text(
+              html,
+              encoding="utf-8"
+          )
+          PY
+
+      - name: Install Capacitor
+        run: |
+          npm init -y
+
+          npm install \
+            @capacitor/core@8 \
+            @capacitor/android@8 \
+            @capacitor/cli@8
+
+      - name: Create Android application
+        run: |
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "app.chronos.personal",
+            "appName": "CHRONOS",
+            "webDir": "www",
+            "backgroundColor": "#070A12",
+            "android": {
+              "allowMixedContent": false
+            }
+          }
+          JSON
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: chronos-debug-key-v1
+
+      - name: Compile Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+             output/CHRONOS-0.2-NEON.apk
+
+      - name: Upload CHRONOS APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHRONOS-ANDROID
+          path: output/CHRONOS-0.2-NEON.apk
+          retention-days: 30
