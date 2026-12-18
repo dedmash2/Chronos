@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport"
- content="width=device-width, initial-scale=1, viewport-fit=cover">
+ content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0c0e14">
 <title>CHRONOS</title>
 
@@ -101,7 +101,15 @@ input,textarea,select{
  width:100%;
  min-width:0;
  margin:5px 0 10px;
+ font-size:16px;
+ scroll-margin:24px;
 }
+input:focus,textarea:focus{
+ outline:2px solid var(--gold);
+ outline-offset:1px;
+}
+body.keyboard-open nav{display:none}
+body.keyboard-open #app{padding-bottom:35vh}
 button{
  cursor:pointer;
  transition:.15s;
@@ -250,6 +258,53 @@ const val=id=>$(id).value.trim()
 const num=id=>Number(val(id))
 const pad=n=>String(n).padStart(2,'0')
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2)
+const capitalize=s=>s?s[0].toLocaleUpperCase('ru-RU')+s.slice(1):s
+
+// Keep the active field visible above the Android keyboard.
+let viewportBaseline=window.innerHeight
+function updateKeyboard(){
+ const viewport=window.visualViewport
+ const height=viewport?viewport.height:window.innerHeight
+ const focused=document.activeElement
+ const editing=focused&&focused.matches('input:not([type=checkbox]):not([type=date]):not([type=time]),textarea')
+ if(!editing)viewportBaseline=Math.max(window.innerHeight,height)
+ const open=!!editing&&viewportBaseline-height>120
+ document.body.classList.toggle('keyboard-open',open)
+ if(open&&focused.id==='taskName'){
+  requestAnimationFrame(()=>{
+   const rect=focused.getBoundingClientRect()
+   const offset=viewport?viewport.offsetTop:0
+   window.scrollBy({top:rect.top+rect.height/2-offset-height/2,behavior:'smooth'})
+  })
+ }
+}
+window.visualViewport?.addEventListener('resize',updateKeyboard)
+window.addEventListener('resize',updateKeyboard)
+document.addEventListener('focusin',updateKeyboard)
+document.addEventListener('focusout',()=>setTimeout(updateKeyboard,100))
+
+function syncTimerNotification(allowPrompt=false){
+ const cap=window.Capacitor
+ if(!cap?.isNativePlatform?.()||!cap.nativePromise)return
+ const t=db.timer
+ const operation=t
+  ?cap.nativePromise('TimerNotification','sync',{name:t.name,elapsed:elapsed(),running:!!t.start,allowPrompt})
+  :cap.nativePromise('TimerNotification','clear',{})
+ Promise.resolve(operation).catch(()=>{
+  if(allowPrompt)alert('Для закрепления секундомера разреши уведомления в настройках Android.')
+ })
+}
+document.addEventListener('input',event=>{
+ if(event.target.id!=='taskName')return
+ const input=event.target
+ const original=input.value
+ const updated=capitalize(original)
+ if(original!==updated){
+  const caret=input.selectionStart
+  input.value=updated
+  input.setSelectionRange(caret,caret)
+ }
+})
 
 function localDate(d=new Date()){
  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
@@ -280,7 +335,7 @@ function esc(s){
 }
 
 const money=n=>new Intl.NumberFormat('ru-RU',{
- style:'currency',currency:'RUB',
+ style:'currency',currency:'BYN',
  maximumFractionDigits:2
 }).format(n)
 
@@ -402,6 +457,22 @@ function balance(){
   (s,x)=>s+Number(x.amount),
   Number(db.settings.startBalance)
  )
+}
+
+function balanceChart(){
+ let amount=Number(db.settings.startBalance)
+ const values=[amount,...db.transactions.map(t=>amount+=Number(t.amount))]
+ if(values.length<2)return '<div class="muted">График появится после первой операции.</div>'
+ const low=Math.min(...values), high=Math.max(...values)
+ const points=values.map((v,i)=>{
+  const x=8+i*284/(values.length-1)
+  const y=high===low?48:88-(v-low)*80/(high-low)
+  return x+','+y
+ }).join(' ')
+ return `<svg viewBox="0 0 300 96" role="img" aria-label="Изменение баланса по операциям" style="width:100%;height:auto">
+ <line x1="8" y1="88" x2="292" y2="88" stroke="var(--border)"/>
+ <polyline points="${points}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+ </svg><div class="row muted"><span>Мин. ${money(low)}</span><span>Макс. ${money(high)}</span></div>`
 }
 
 function workDay(date){
@@ -565,7 +636,8 @@ function plan(){
 
  <div class="card">
  <h3>Новое дело</h3>
- <input id="taskName" placeholder="Что нужно сделать?">
+ <input id="taskName" placeholder="Что нужно сделать?"
+  autocapitalize="sentences" enterkeyhint="done">
  <div class="grid">
  <label>Начало<input type="time" id="taskTime"></label>
  <label>Окончание<input type="time" id="taskEnd"></label>
@@ -586,7 +658,7 @@ function shiftDay(n){
 }
 
 function addTask(){
- const name=val('taskName')
+ const name=capitalize(val('taskName'))
  if(!name)return
  const time=val('taskTime')
  const end=val('taskEnd')
@@ -599,10 +671,10 @@ function addTask(){
 function habits(){
  return `<h2>🔥 Привычки</h2>
  <div class="card">
- <input id="habitName" placeholder="Например, изучать Python">
+ <input id="habitName" placeholder="Например, изучать Python" autocapitalize="sentences">
  <button class="primary full" onclick="
  if(val('habitName'))add('habits',{
- name:val('habitName'),dates:[]})">
+ name:capitalize(val('habitName')),dates:[]})">
  + Добавить привычку</button>
  </div>
  <div class="card">${habitList()}</div>`
@@ -644,6 +716,7 @@ function startTimer(){
   start:Date.now(),elapsed:0,date:today()
  }
  refresh()
+ syncTimerNotification(true)
 }
 
 function pauseTimer(){
@@ -653,6 +726,7 @@ function pauseTimer(){
   t.start=null
  }else t.start=Date.now()
  refresh()
+ syncTimerNotification(true)
 }
 
 function stopTimer(){
@@ -660,6 +734,7 @@ function stopTimer(){
  const ms=elapsed()
  db.timer=null
  add('sessions',{name:t.name,date:t.date,ms})
+ syncTimerNotification(false)
 }
 
 function timer(){
@@ -708,7 +783,7 @@ function finance(){
  <h3>Новая операция</h3>
  <input id="trName" placeholder="На что потратил / источник">
  <input type="number" min="0" step="0.01"
- id="trAmount" placeholder="Сумма в рублях">
+ id="trAmount" placeholder="Сумма в BYN">
  <select id="trCategory">
  <option>Покупки</option>
  <option>Транспорт</option>
@@ -742,6 +817,7 @@ function finance(){
  </details>
  </div>
 
+ <div class="card"><h3>Динамика баланса</h3>${balanceChart()}</div>
  <h3>История операций</h3>
  <div class="card">
  ${[...db.transactions].reverse().map(t=>`
@@ -817,7 +893,7 @@ function goals(){
  <div class="card">
  <input id="gName" placeholder="Например, новый компьютер">
  <input id="gTarget" type="number" placeholder="Целевое значение">
- <input id="gUnit" placeholder="Единица: ₽, часы, км...">
+ <input id="gUnit" placeholder="Единица: BYN, часы, км...">
  <label>Срок (необязательно)
  <input type="date" id="gDate"></label>
  <button class="primary full" onclick="addGoal()">
@@ -863,7 +939,7 @@ function events(){
  <div class="card">
  <input id="eName" placeholder="Название события">
  <label>Дата события<input type="date" id="eDate"></label>
- <input type="number" id="eBudget" placeholder="Бюджет, ₽">
+ <input type="number" id="eBudget" placeholder="Бюджет, BYN">
  <textarea id="eIdeas" rows="4"
  placeholder="Идеи подарков, ссылки, список подготовки..."></textarea>
  <button class="primary full" onclick="addEvent()">
@@ -966,7 +1042,7 @@ function settings(){
  onchange="restore(this.files[0])"></label>
  <p class="muted">Файл содержит личные данные без шифрования.</p>
  </div>
- <p class="muted center">CHRONOS · v0.1</p>`
+ <p class="muted center">CHRONOS · v0.4</p>`
 }
 
 function saveSettings(){
@@ -1027,7 +1103,7 @@ function render(){
   ['home','⌂','Главная'],
   ['plan','▦','Планы'],
   ['timer','◷','Таймер'],
-  ['money','₽','Казна'],
+  ['money','Br','Финансы'],
   ['more','☰','Ещё']
  ]
  $('nav').innerHTML=links.map(([p,i,t])=>
@@ -1041,7 +1117,12 @@ setInterval(()=>{
  if($('clock'))$('clock').textContent=duration(elapsed())
 },500)
 
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)syncTimerNotification(false)
+})
 render()
+syncTimerNotification(false)
 </script>
 </body>
 </html>
+
