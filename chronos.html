@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport"
- content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0e14">
+ content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#070a12">
 <title>CHRONOS</title>
 
 <style>
@@ -101,7 +101,15 @@ input,textarea,select{
  width:100%;
  min-width:0;
  margin:5px 0 10px;
+ font-size:16px;
+ scroll-margin:24px;
 }
+input:focus,textarea:focus{
+ outline:2px solid var(--gold);
+ outline-offset:1px;
+}
+body.keyboard-open nav{display:none}
+body.keyboard-open #app{padding-bottom:35vh}
 button{
  cursor:pointer;
  transition:.15s;
@@ -230,12 +238,402 @@ details summary{
  color:var(--muted);
 }
 </style>
+
+<style>
+
+:root {
+  --bg:#070a12;
+  --card:#101827;
+  --border:#203547;
+  --gold:#00e5ff;
+  --text:#e4f1ff;
+  --muted:#879db8;
+  --green:#00ff9d;
+  --red:#ff3864;
+
+  color-scheme:dark;
+}
+
+* {
+  -webkit-tap-highlight-color:transparent;
+}
+
+html {
+  background:#070a12;
+}
+
+body {
+  background-color:#070a12;
+  background-image:
+    radial-gradient(
+      ellipse at 85% 0%,
+      #47168a40,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 0% 45%,
+      #004c6620,
+      transparent 45%
+    ),
+    linear-gradient(
+      #00e5ff04 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      #00e5ff04 1px,
+      transparent 1px
+    );
+
+  background-size:
+    auto,
+    auto,
+    28px 28px,
+    28px 28px;
+
+  background-attachment:fixed;
+  min-height:100vh;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+#app {
+  padding-top:
+    calc(16px + env(safe-area-inset-top,0px));
+
+  padding-bottom:
+    calc(115px + env(safe-area-inset-bottom,0px));
+}
+
+.logo {
+  font-family:monospace;
+  font-size:25px;
+  font-weight:900;
+  letter-spacing:3px;
+  color:#00e5ff;
+
+  text-shadow:
+    0 0 15px #00e5ff55,
+    0 0 30px #00e5ff22;
+}
+
+header {
+  border-bottom:1px solid #00e5ff30;
+  margin-bottom:18px;
+}
+
+header button {
+  color:#00e5ff;
+  background:#101e30;
+  border-color:#00e5ff30;
+}
+
+h2 {
+  font-family:system-ui,sans-serif;
+  font-size:27px;
+  font-weight:700;
+  letter-spacing:-0.7px;
+  margin-bottom:18px;
+}
+
+h3 {
+  color:#00e5ff;
+  font-size:12px;
+  letter-spacing:1.6px;
+  font-family:monospace;
+}
+
+.card {
+  position:relative;
+
+  background:
+    linear-gradient(
+      130deg,
+      #132033f5,
+      #0c1321f5
+    );
+
+  border:1px solid #263e57;
+  border-radius:17px;
+
+  box-shadow:
+    0 8px 24px #0003,
+    inset 0 1px 0 #ffffff05;
+}
+
+.hero {
+  background:
+    linear-gradient(
+      115deg,
+      #073342,
+      #181631
+    );
+
+  border-color:#00e5ff65;
+
+  box-shadow:
+    0 0 20px #00e5ff0d,
+    inset 0 0 22px #00e5ff08;
+}
+
+input,
+select,
+textarea {
+  background:#090f1c;
+  border:1px solid #263d57;
+  outline:none;
+  font-size:16px;
+  min-height:46px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color:#00e5ff;
+  box-shadow:0 0 10px #00e5ff25;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color:#617995;
+}
+
+button {
+  background:#111d2e;
+  border-color:#2a435c;
+  min-height:42px;
+
+  transition:
+    transform .15s ease,
+    background .15s ease;
+}
+
+button:active {
+  transform:scale(.96);
+}
+
+.primary {
+  background:
+    linear-gradient(
+      105deg,
+      #00e5ff,
+      #00a9e8
+    );
+
+  color:#03121e;
+  font-weight:750;
+
+  box-shadow:
+    0 0 14px #00e5ff22;
+}
+
+.danger {
+  background:#ff38640a;
+  color:#ff5278;
+  border-color:#ff386430;
+}
+
+.progress {
+  background:#1a2b40;
+  height:8px;
+  border-radius:6px;
+}
+
+.progress div {
+  background:
+    linear-gradient(
+      90deg,
+      #7955ff,
+      #00e5ff
+    );
+
+  box-shadow:0 0 12px #00e5ff88;
+  transition:width .45s ease;
+}
+
+.check {
+  border:1px solid #315574;
+  min-height:32px;
+}
+
+.checked {
+  background:#00ff9d;
+  color:#041c16;
+  border-color:#00ff9d;
+  box-shadow:0 0 12px #00ff9d33;
+}
+
+.item {
+  border-color:#203046;
+  min-height:58px;
+}
+
+.clock {
+  color:#00e5ff;
+  font-size:36px;
+
+  text-shadow:
+    0 0 20px #00e5ff44;
+}
+
+.big {
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.5px;
+}
+
+.green {
+  color:#00ff9d;
+}
+
+.red {
+  color:#ff3864;
+}
+
+.gold {
+  color:#00e5ff;
+}
+
+nav {
+  background:#09111df5;
+  border-top:1px solid #00e5ff35;
+
+  box-shadow:
+    0 -8px 30px #0005;
+
+  backdrop-filter:blur(15px);
+}
+
+nav button {
+  min-height:54px;
+  background:transparent;
+}
+
+nav .active {
+  color:#00e5ff;
+
+  text-shadow:
+    0 0 15px #00e5ff70;
+}
+
+nav .active b {
+  transform:translateY(-2px);
+}
+
+.menu {
+  background:
+    linear-gradient(
+      110deg,
+      #142238,
+      #0e1423
+    );
+
+  border-left:2px solid #00e5ff;
+}
+
+.work-panel {
+  position:relative;
+  overflow:hidden;
+  margin-top:14px;
+  border-color:#00e5ff40;
+}
+
+.work-panel::after {
+  content:"";
+  position:absolute;
+  width:150px;
+  height:150px;
+  border:1px solid #00e5ff15;
+  border-radius:50%;
+  right:-55px;
+  top:-55px;
+  pointer-events:none;
+}
+
+.work-panel::before {
+  content:"";
+  position:absolute;
+  width:190px;
+  height:190px;
+  border:1px solid #a855f715;
+  border-radius:50%;
+  right:-75px;
+  top:-75px;
+  pointer-events:none;
+}
+
+.work-countdown {
+  font-family:monospace;
+  font-size:33px;
+  color:#00e5ff;
+  margin:10px 0;
+  letter-spacing:2px;
+
+  text-shadow:
+    0 0 18px #00e5ff44;
+}
+
+.work-label {
+  font-size:11px;
+  text-transform:uppercase;
+  color:#879db8;
+  letter-spacing:1.4px;
+}
+
+.work-status {
+  font-size:12px;
+  color:#00ff9d;
+  font-weight:700;
+  letter-spacing:1px;
+}
+
+.system-clock {
+  font-family:monospace;
+  font-size:34px;
+  font-weight:700;
+  color:#e4f1ff;
+  margin:8px 0 16px;
+  letter-spacing:2px;
+}
+
+.system-status {
+  color:#00ff9d;
+  font-family:monospace;
+  font-size:11px;
+  letter-spacing:1px;
+}
+
+@keyframes appear {
+  from {
+    opacity:0;
+    transform:translateY(5px);
+  }
+
+  to {
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+main > .card {
+  animation:appear .22s ease-out;
+}
+
+@media(prefers-reduced-motion:reduce) {
+  * {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+
+</style>
 </head>
 
 <body>
 <div id="app">
 <header>
- <div class="logo">⚜ CHRONOS</div>
+ <div class="logo">◈ CHRONOS</div>
  <button onclick="go('settings')">⚙</button>
 </header>
 <div id="warning"></div>
@@ -250,6 +648,53 @@ const val=id=>$(id).value.trim()
 const num=id=>Number(val(id))
 const pad=n=>String(n).padStart(2,'0')
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2)
+const capitalize=s=>s?s[0].toLocaleUpperCase('ru-RU')+s.slice(1):s
+
+// Keep the active field visible above the Android keyboard.
+let viewportBaseline=window.innerHeight
+function updateKeyboard(){
+ const viewport=window.visualViewport
+ const height=viewport?viewport.height:window.innerHeight
+ const focused=document.activeElement
+ const editing=focused&&focused.matches('input:not([type=checkbox]):not([type=date]):not([type=time]),textarea')
+ if(!editing)viewportBaseline=Math.max(window.innerHeight,height)
+ const open=!!editing&&viewportBaseline-height>120
+ document.body.classList.toggle('keyboard-open',open)
+ if(open&&focused.id==='taskName'){
+  requestAnimationFrame(()=>{
+   const rect=focused.getBoundingClientRect()
+   const offset=viewport?viewport.offsetTop:0
+   window.scrollBy({top:rect.top+rect.height/2-offset-height/2,behavior:'smooth'})
+  })
+ }
+}
+window.visualViewport?.addEventListener('resize',updateKeyboard)
+window.addEventListener('resize',updateKeyboard)
+document.addEventListener('focusin',updateKeyboard)
+document.addEventListener('focusout',()=>setTimeout(updateKeyboard,100))
+
+function syncTimerNotification(allowPrompt=false){
+ const cap=window.Capacitor
+ if(!cap?.isNativePlatform?.()||!cap.nativePromise)return
+ const t=db.timer
+ const operation=t
+  ?cap.nativePromise('TimerNotification','sync',{name:t.name,elapsed:elapsed(),running:!!t.start,allowPrompt})
+  :cap.nativePromise('TimerNotification','clear',{})
+ Promise.resolve(operation).catch(()=>{
+  if(allowPrompt)alert('Для закрепления секундомера разреши уведомления в настройках Android.')
+ })
+}
+document.addEventListener('input',event=>{
+ if(event.target.id!=='taskName')return
+ const input=event.target
+ const original=input.value
+ const updated=capitalize(original)
+ if(original!==updated){
+  const caret=input.selectionStart
+  input.value=updated
+  input.setSelectionRange(caret,caret)
+ }
+})
 
 function localDate(d=new Date()){
  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`
@@ -280,7 +725,7 @@ function esc(s){
 }
 
 const money=n=>new Intl.NumberFormat('ru-RU',{
- style:'currency',currency:'RUB',
+ style:'currency',currency:'BYN',
  maximumFractionDigits:2
 }).format(n)
 
@@ -290,8 +735,8 @@ const defaults={
  timer:null,
  settings:{
   name:'',
-  workStart:'09:00',
-  workEnd:'18:00',
+  workStart:'08:45',lunchStart:'13:00',lunchEnd:'13:45',
+  workEnd:'17:30',
   workDays:'1,2,3,4,5',
   reserve:0,
   bills:0,
@@ -303,37 +748,105 @@ let db=JSON.parse(JSON.stringify(defaults))
 let page='home'
 let selected=today()
 
+const validTime=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+const validShift=s=>validTime(s.workStart)&&validTime(s.workEnd)&&s.workStart<s.workEnd
+const hasLunch=s=>validTime(s.lunchStart)&&validTime(s.lunchEnd)&&
+ s.workStart<s.lunchStart&&s.lunchStart<s.lunchEnd&&s.lunchEnd<s.workEnd
+
+function shiftState(now,s){
+ const at=(d,time)=>{
+  const x=new Date(d)
+  const [hours,minutes]=time.split(':').map(Number)
+  return x.setHours(hours,minutes,0,0)
+ }
+ const works=d=>s.workDays.split(',').includes(String(d.getDay()))
+ const start=at(now,s.workStart),end=at(now,s.workEnd)
+ const a=hasLunch(s)?at(now,s.lunchStart):end
+ const b=hasLunch(s)?at(now,s.lunchEnd):end
+ const total=end-start-(b-a)
+ const worked=works(now)?Math.max(0,Math.min(+now,a)-start)+Math.max(0,Math.min(+now,end)-b):0
+ function state(mode,label,target){
+  return {mode,label,remaining:Math.max(0,target-now),worked,total}
+ }
+ if(!s.workDays)return state('НЕТ СМЕН','Выбери рабочие дни',+now)
+ if(!works(now)||now>=end){
+  const next=new Date(now)
+  do{next.setDate(next.getDate()+1)}while(!works(next))
+  return state(works(now)?'СМЕНА ЗАВЕРШЕНА':'ВЫХОДНОЙ','До следующей смены',at(next,s.workStart))
+ }
+ if(now<start)return state('ДО СМЕНЫ','До начала смены',start)
+ if(now<a&&a!==end)return state('РАБОТА','До обеда',a)
+ if(now>=a&&now<b)return state('ОБЕД','До окончания обеда',b)
+ return state('РАБОТА','До окончания смены',end)
+}
+function updatePanel(){
+ if(!$('workStatus'))return
+ const now=new Date(),x=shiftState(now,db.settings)
+ $('systemClock').textContent=now.toLocaleTimeString('ru-RU')
+ $('workStatus').textContent=x.mode
+ $('workLabel').textContent=x.label
+ $('workCountdown').textContent=duration(x.remaining)
+ $('workProgress').style.width=100*x.worked/x.total+'%'
+ $('workSummary').textContent=duration(x.worked)+' / '+duration(x.total)
+}
+
+const storageKey='chronos_v1'
+const rollbackKey='chronos_before_restore'
+let unreadable=false
 function loadData(data){
- for(const k of Object.keys(defaults)){
-  if(Array.isArray(defaults[k])&&!Array.isArray(data[k])){
-   throw Error('Некорректные данные')
+ const check=ok=>{if(!ok)throw Error('Некорректная копия')}
+ const text=x=>typeof x==='string'
+ const date=x=>text(x)&&/^\d{4}-\d\d-\d\d$/.test(x)&&localDate(parseDate(x))===x
+ const durationOK=x=>Number.isSafeInteger(x)&&x>=0
+ const s=data.settings
+ check(s&&text(s.name)&&validShift(s)&&text(s.workDays)&&/^(?:[0-6](?:,[0-6])*)?$/.test(s.workDays))
+ check([s.startBalance,s.reserve,s.bills].every(Number.isFinite))
+ const settings={...defaults.settings,...s}
+ if(!('lunchStart' in s)&&!hasLunch(settings))settings.lunchStart=settings.lunchEnd=''
+ check(hasLunch(settings)||(settings.lunchStart===''&&settings.lunchEnd===''))
+ const rules={
+  tasks:x=>date(x.date)&&typeof x.done==='boolean'&&[x.time,x.end].every(v=>v===undefined||v===''||validTime(v)),
+  habits:x=>Array.isArray(x.dates)&&x.dates.every(date),
+  sessions:x=>date(x.date)&&durationOK(x.ms),
+  transactions:x=>date(x.date)&&Number.isFinite(x.amount)&&text(x.category),
+  workouts:x=>date(x.date)&&[x.sets,x.reps,x.weight].every(Number.isFinite)&&text(x.note),
+  goals:x=>(x.date===''||date(x.date))&&Number.isFinite(x.target)&&x.target>0&&Number.isFinite(x.current)&&text(x.unit),
+  events:x=>date(x.date)&&Number.isFinite(x.budget)&&Number.isFinite(x.saved)&&text(x.ideas)&&typeof x.ready==='boolean'
+ }
+ for(const [key,valid] of Object.entries(rules)){
+  check(Array.isArray(data[key]))
+  const ids=new Set()
+  for(const x of data[key]){
+   check(x&&text(x.id)&&/^[a-z0-9]+$/.test(x.id)&&!ids.has(x.id)&&text(x.name)&&valid(x))
+   ids.add(x.id)
   }
  }
- for(const k of Object.keys(defaults)){
-  if(Array.isArray(defaults[k])){
-   for(const item of data[k]){
-    if(!item||!/^[a-z0-9]+$/.test(item.id)){
-     throw Error('Некорректная запись')
-    }
-   }
+ const t=data.timer
+ if(t!==null){
+  check(t&&date(t.date)&&text(t.name)&&durationOK(t.elapsed)&&
+   (t.start===null||(durationOK(t.start)&&t.start>0&&Number.isFinite(+new Date(t.start)))))
+  if(t.days!==undefined){
+   check(t.days&&typeof t.days==='object'&&!Array.isArray(t.days))
+   check(Object.entries(t.days).every(([d,n])=>date(d)&&durationOK(n)))
+   check(Object.values(t.days).reduce((a,b)=>a+b,0)===t.elapsed)
   }
  }
- return {
-  ...defaults,...data,
-  settings:{...defaults.settings,...data.settings}
- }
+ return {...data,settings}
 }
 
 try{
- const stored=localStorage.getItem('chronos_v1')
- if(stored)db=loadData(JSON.parse(stored))
+ const stored=localStorage.getItem(storageKey)
+ if(stored!==null)db=loadData(JSON.parse(stored))
 }catch(e){
- $('warning').textContent='Не удалось загрузить данные. Проверь хранилище браузера.'
+ unreadable=true
+ $('warning').textContent='Ошибка чтения. Запись отключена до восстановления копии в настройках.'
 }
 
 function save(){
+ if(unreadable)return
  try{
-  localStorage.setItem('chronos_v1',JSON.stringify(db))
+  localStorage.setItem(storageKey,JSON.stringify(db))
+  $('warning').textContent=''
  }catch(e){
   $('warning').textContent='Сохранение недоступно! Сделай экспорт данных.'
  }
@@ -404,6 +917,22 @@ function balance(){
  )
 }
 
+function balanceChart(){
+ let amount=Number(db.settings.startBalance)
+ const values=[amount,...db.transactions.map(t=>amount+=Number(t.amount))]
+ if(values.length<2)return '<div class="muted">График появится после первой операции.</div>'
+ const low=Math.min(...values), high=Math.max(...values)
+ const points=values.map((v,i)=>{
+  const x=8+i*284/(values.length-1)
+  const y=high===low?48:88-(v-low)*80/(high-low)
+  return x+','+y
+ }).join(' ')
+ return `<svg viewBox="0 0 300 96" role="img" aria-label="Изменение баланса по операциям" style="width:100%;height:auto">
+ <line x1="8" y1="88" x2="292" y2="88" stroke="var(--border)"/>
+ <polyline points="${points}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+ </svg><div class="row muted"><span>Мин. ${money(low)}</span><span>Макс. ${money(high)}</span></div>`
+}
+
 function workDay(date){
  const day=parseDate(date).getDay()
  return db.settings.workDays.split(',').includes(String(day))
@@ -427,7 +956,7 @@ function taskList(date){
   html+=`<div class="item">
   <span class="gold">⚔</span>
   <div class="grow">
-  Техническая поддержка
+  Рабочая смена
   <div class="muted">
   ${esc(db.settings.workStart)} — ${esc(db.settings.workEnd)}
   </div></div></div>`
@@ -505,7 +1034,17 @@ function home(){
  <h2>${db.settings.name?
  'Привет, '+esc(db.settings.name):'Твой день'}</h2>
 
- <div class="card hero">
+
+<div class="row">
+  <div class="system-clock" id="systemClock">
+    00:00:00
+  </div>
+
+  <span class="system-status">
+    ● SYSTEM OK
+  </span>
+</div>
+<div class="card hero">
  <div class="row">
  <span>◈ Прогресс дня</span>
  <b class="gold">${pct}%</b>
@@ -516,7 +1055,7 @@ function home(){
 
  <div class="grid">
  <div class="card" onclick="go('money')">
- <div class="muted">Казна</div>
+ <div class="muted">Деньги</div>
  <div class="gold" style="font-size:21px;margin-top:8px">
  ${money(balance())}</div></div>
  <div class="card" onclick="go('money')">
@@ -525,7 +1064,57 @@ function home(){
  ${p.left===0?'Сегодня':p.left+' дн.'}</div>
  </div></div>
 
- <h3>◈ Текущая деятельность</h3>
+
+<div class="card work-panel">
+
+  <div class="row">
+
+    <span id="workStatus" class="work-status">
+      ● ЗАГРУЗКА
+    </span>
+
+    <span class="muted">${db.settings.workDays.split(',').filter(Boolean).map(d=>['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d]).join(' ')}</span>
+
+  </div>
+
+  <div style="margin:14px 0;font-weight:600">
+    Рабочая смена
+  </div>
+
+  <div class="row muted">
+    <span>${db.settings.workStart}</span>
+    <span>${hasLunch(db.settings)?db.settings.lunchStart+' — '+db.settings.lunchEnd:'Без обеда'}</span>
+    <span>${db.settings.workEnd}</span>
+  </div>
+
+  <div class="progress">
+    <div id="workProgress" style="width:0%"></div>
+  </div>
+
+  <div
+    class="work-label"
+    id="workLabel"
+    style="margin-top:18px">
+
+    До окончания смены
+
+  </div>
+
+  <div
+    id="workCountdown"
+    class="work-countdown">
+
+    00:00:00
+
+  </div>
+
+  <div
+    class="muted"
+    id="workSummary">
+  </div>
+
+</div>
+<h3>◈ Текущая деятельность</h3>
  ${timerCard()}
 
  <h3>◈ Расписание</h3>
@@ -565,7 +1154,8 @@ function plan(){
 
  <div class="card">
  <h3>Новое дело</h3>
- <input id="taskName" placeholder="Что нужно сделать?">
+ <input id="taskName" placeholder="Что нужно сделать?"
+  autocapitalize="sentences" enterkeyhint="done">
  <div class="grid">
  <label>Начало<input type="time" id="taskTime"></label>
  <label>Окончание<input type="time" id="taskEnd"></label>
@@ -586,7 +1176,7 @@ function shiftDay(n){
 }
 
 function addTask(){
- const name=val('taskName')
+ const name=capitalize(val('taskName'))
  if(!name)return
  const time=val('taskTime')
  const end=val('taskEnd')
@@ -599,10 +1189,10 @@ function addTask(){
 function habits(){
  return `<h2>🔥 Привычки</h2>
  <div class="card">
- <input id="habitName" placeholder="Например, изучать Python">
+ <input id="habitName" placeholder="Например, изучать Python" autocapitalize="sentences">
  <button class="primary full" onclick="
  if(val('habitName'))add('habits',{
- name:val('habitName'),dates:[]})">
+ name:capitalize(val('habitName')),dates:[]})">
  + Добавить привычку</button>
  </div>
  <div class="card">${habitList()}</div>`
@@ -644,22 +1234,44 @@ function startTimer(){
   start:Date.now(),elapsed:0,date:today()
  }
  refresh()
+ syncTimerNotification(true)
+}
+
+function collectTime(t,now){
+ // Old paused timers only recorded a total and the original date.
+ t.days??=t.elapsed?{[t.date]:t.elapsed}:{}
+ if(t.start===null)return
+ let cursor=t.start
+ while(cursor<now){
+  const day=localDate(new Date(cursor))
+  const midnight=new Date(cursor)
+  midnight.setHours(24,0,0,0)
+  const end=Math.min(+midnight,now)
+  t.days[day]=(t.days[day]||0)+(end-cursor)
+  t.elapsed+=end-cursor
+  cursor=end
+ }
+ t.start=null
 }
 
 function pauseTimer(){
  const t=db.timer
- if(t.start){
-  t.elapsed=elapsed()
-  t.start=null
- }else t.start=Date.now()
+ if(t.start)collectTime(t,Date.now())
+ else t.start=Date.now()
  refresh()
+ syncTimerNotification(true)
 }
 
 function stopTimer(){
  const t=db.timer
- const ms=elapsed()
+ collectTime(t,Date.now())
+ if(!t.elapsed)t.days[t.date]=0
+ for(const [date,ms] of Object.entries(t.days)){
+  db.sessions.push({id:uid(),name:t.name,date,ms})
+ }
  db.timer=null
- add('sessions',{name:t.name,date:t.date,ms})
+ refresh()
+ syncTimerNotification(false)
 }
 
 function timer(){
@@ -690,7 +1302,7 @@ function finance(){
  money(Math.max(0,Math.floor(available*100/p.left)/100)):
  'День выплаты'
 
- return `<h2>💰 Казна</h2>
+ return `<h2>Финансы</h2>
  <div class="card hero">
  <div class="muted">Текущий баланс</div>
  <div class="big gold">${money(b)}</div>
@@ -708,7 +1320,7 @@ function finance(){
  <h3>Новая операция</h3>
  <input id="trName" placeholder="На что потратил / источник">
  <input type="number" min="0" step="0.01"
- id="trAmount" placeholder="Сумма в рублях">
+ id="trAmount" placeholder="Сумма в BYN">
  <select id="trCategory">
  <option>Покупки</option>
  <option>Транспорт</option>
@@ -742,6 +1354,7 @@ function finance(){
  </details>
  </div>
 
+ <div class="card"><h3>Динамика баланса</h3>${balanceChart()}</div>
  <h3>История операций</h3>
  <div class="card">
  ${[...db.transactions].reverse().map(t=>`
@@ -817,7 +1430,7 @@ function goals(){
  <div class="card">
  <input id="gName" placeholder="Например, новый компьютер">
  <input id="gTarget" type="number" placeholder="Целевое значение">
- <input id="gUnit" placeholder="Единица: ₽, часы, км...">
+ <input id="gUnit" placeholder="Единица: BYN, часы, км...">
  <label>Срок (необязательно)
  <input type="date" id="gDate"></label>
  <button class="primary full" onclick="addGoal()">
@@ -863,7 +1476,7 @@ function events(){
  <div class="card">
  <input id="eName" placeholder="Название события">
  <label>Дата события<input type="date" id="eDate"></label>
- <input type="number" id="eBudget" placeholder="Бюджет, ₽">
+ <input type="number" id="eBudget" placeholder="Бюджет, BYN">
  <textarea id="eIdeas" rows="4"
  placeholder="Идеи подарков, ссылки, список подготовки..."></textarea>
  <button class="primary full" onclick="addEvent()">
@@ -938,6 +1551,10 @@ function settings(){
  <label>Конец смены
  <input id="workEnd" type="time" value="${esc(s.workEnd)}">
  </label></div>
+ <div class="grid">
+ <label>Начало обеда<input id="lunchStart" type="time" value="${s.lunchStart}"></label>
+ <label>Конец обеда<input id="lunchEnd" type="time" value="${s.lunchEnd}"></label></div>
+ <p class="muted">Для смены без обеда очисти оба поля.</p>
  <label>Рабочие дни</label>
  ${['Вс','Пн','Вт','Ср','Чт','Пт','Сб'].map((n,i)=>`
  <label style="display:inline-block;margin:9px 4px">
@@ -961,20 +1578,22 @@ function settings(){
  <div class="card">
  <h3>Резервные копии</h3>
  <button class="full" onclick="backup()">Скачать данные</button>
+ <button class="full" onclick="restore(null,true)">Вернуть данные до импорта</button>
  <label>Восстановить из файла
  <input type="file" accept=".json,application/json"
  onchange="restore(this.files[0])"></label>
  <p class="muted">Файл содержит личные данные без шифрования.</p>
  </div>
- <p class="muted center">CHRONOS · v0.1</p>`
+ <p class="muted center">CHRONOS · NEON v0.4</p>`
 }
 
 function saveSettings(){
- db.settings.name=val('userName')
- db.settings.workStart=val('workStart')
- db.settings.workEnd=val('workEnd')
- db.settings.workDays=[...document.querySelectorAll('.workDay:checked')]
- .map(x=>x.value).join(',')
+ const s={...db.settings,name:val('userName'),workStart:val('workStart'),workEnd:val('workEnd'),
+  lunchStart:val('lunchStart'),lunchEnd:val('lunchEnd'),
+  workDays:[...document.querySelectorAll('.workDay:checked')].map(x=>x.value).join(',')}
+ if(!validShift(s)||((s.lunchStart||s.lunchEnd)&&!hasLunch(s)))
+  return alert('Проверь время смены и обеда. Обед должен быть внутри смены.')
+ db.settings=s
  refresh()
 }
 
@@ -990,17 +1609,28 @@ function backup(){
  setTimeout(()=>URL.revokeObjectURL(url),10000)
 }
 
-async function restore(file){
- if(!file)return
+async function restore(file,undo=false){
+ if(!file&&!undo)return
+ const previous=db,oldPage=page
  try{
-  const data=loadData(JSON.parse(await file.text()))
-  if(!confirm('Заменить текущие данные резервной копией?'))return
-  db=data
-  save()
+  const raw=undo?localStorage.getItem(rollbackKey):await file.text()
+  if(!raw)return alert('Нет копии для восстановления')
+  const candidate=loadData(JSON.parse(raw))
+  if(!confirm(undo?'Вернуть предыдущие данные?':'Заменить текущие данные резервной копией?'))return
+  const saved=localStorage.getItem(storageKey)
+  const snapshot=unreadable?saved:JSON.stringify(db)
+  db=candidate
   go('home')
+  if(snapshot!==null)localStorage.setItem(rollbackKey,snapshot)
+  localStorage.setItem(storageKey,JSON.stringify(candidate))
  }catch(e){
-  alert('Не удалось восстановить данные')
+  db=previous
+  go(oldPage)
+  return alert('Восстановление не выполнено. Проверь файл и свободное место.')
  }
+ unreadable=false
+ $('warning').textContent=''
+ syncTimerNotification(false)
 }
 
 function more(){
@@ -1023,11 +1653,12 @@ function render(){
   workouts,goals,events,settings,more
  }
  $('content').innerHTML=pages[page]()
+ updatePanel()
  const links=[
   ['home','⌂','Главная'],
   ['plan','▦','Планы'],
   ['timer','◷','Таймер'],
-  ['money','₽','Казна'],
+  ['money','Br','Финансы'],
   ['more','☰','Ещё']
  ]
  $('nav').innerHTML=links.map(([p,i,t])=>
@@ -1038,10 +1669,16 @@ function render(){
 }
 
 setInterval(()=>{
+ updatePanel()
  if($('clock'))$('clock').textContent=duration(elapsed())
 },500)
 
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)syncTimerNotification(false)
+})
 render()
+syncTimerNotification(false)
 </script>
+
 </body>
 </html>
