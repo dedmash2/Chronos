@@ -278,6 +278,7 @@ jobs:
             --no-fund \
             @capacitor/core@8 \
             @capacitor/android@8 \
+            @capacitor/local-notifications@8 \
             @capacitor/cli@8
 
           echo "Capacitor installed successfully"
@@ -364,13 +365,13 @@ jobs:
 
           content = re.sub(
               r'versionCode\s+\d+',
-              'versionCode 4',
+              'versionCode 5',
               content
           )
 
           content = re.sub(
               r'versionName\s+"[^"]+"',
-              'versionName "0.4.0"',
+              'versionName "0.5.0"',
               content
           )
 
@@ -379,7 +380,7 @@ jobs:
               encoding="utf-8"
           )
 
-          print("CHRONOS version configured: 0.4.0")
+          print("CHRONOS version configured: 0.5.0")
           PYTHON
 
           echo "Gradle configuration completed"
@@ -504,15 +505,15 @@ jobs:
 
           cp \
             "$APK" \
-            output/CHRONOS-v0.4-NEON.apk
+            output/CHRONOS-v0.5-NEON.apk
 
           cd output
 
-          sha256sum CHRONOS-v0.4-NEON.apk \
+          sha256sum CHRONOS-v0.5-NEON.apk \
             > SHA256.txt
 
           echo "================================"
-          echo "CHRONOS v0.4 NEON"
+          echo "CHRONOS v0.5 NEON"
           echo "APK READY"
           echo "================================"
 
@@ -525,7 +526,7 @@ jobs:
       - name: Upload CHRONOS APK
         uses: actions/upload-artifact@v6
         with:
-          name: CHRONOS-ANDROID-v0.4-${{ env.VARIANT }}
+          name: CHRONOS-ANDROID-v0.5-${{ env.VARIANT }}
           path: output/
           retention-days: 30
           if-no-files-found: error
@@ -539,7 +540,7 @@ jobs:
         if: success()
         shell: bash
         run: |
-          APK_SIZE=$(du -h output/CHRONOS-v0.4-NEON.apk | cut -f1)
+          APK_SIZE=$(du -h output/CHRONOS-v0.5-NEON.apk | cut -f1)
 
           {
             echo "# CHRONOS NEON"
@@ -556,7 +557,7 @@ jobs:
 
             echo "| Application | CHRONOS |"
 
-            echo "| Version | 0.4.0 |"
+            echo "| Version | 0.5.0 |"
 
             echo "| Platform | Android |"
 
@@ -572,7 +573,7 @@ jobs:
 
             echo ""
 
-            echo "Download CHRONOS-ANDROID-v0.4 from Artifacts."
+            echo "Download CHRONOS-ANDROID-v0.5 from Artifacts."
 
           } >> "$GITHUB_STEP_SUMMARY"
 

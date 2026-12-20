@@ -628,6 +628,24 @@ main > .card {
 }
 
 </style>
+<style>
+body[data-theme]{--accent:#00e5ff;--second:#7759ff;--gold:var(--accent)}
+body[data-theme=iris]{--accent:#d4a7ff;--second:#9559ff}
+body[data-theme=mint]{--accent:#54f4bd;--second:#0ba499}
+body[data-theme=sunset]{--accent:#ffbd80;--second:#f26982}
+body[data-theme] :is(.gold,.logo,.clock,.work-countdown,h3,nav .active,header button,.insight){color:var(--accent);text-shadow:none}
+body[data-theme] .primary,.progress div{background:linear-gradient(110deg,var(--accent),color-mix(in srgb,var(--second) 55%,white))}
+body[data-theme] .hero,.insight{background:linear-gradient(125deg,color-mix(in srgb,var(--second) 22%,#091727),#101729);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.choice{display:flex;align-items:center;gap:8px;margin:0}
+.choice input{width:18px;min-height:22px;accent-color:var(--accent);margin:0}
+.insight{margin-bottom:16px}
+.bars{display:flex;gap:4px;height:98px;align-items:end;margin:18px 0 6px}
+.bars i{flex:1;background:linear-gradient(var(--accent),var(--second));border-radius:4px;min-height:3px}
+.heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.heat button{padding:0;min-height:32px;font-size:12px}
+.breakdown{overflow-wrap:anywhere;min-width:0}
+.breakdown b{white-space:nowrap;margin-left:8px}
+</style>
 </head>
 
 <body>
@@ -729,6 +747,8 @@ const money=n=>new Intl.NumberFormat('ru-RU',{
  maximumFractionDigits:2
 }).format(n)
 
+const blocks={clock:'Часы',progress:'Прогресс',cash:'Финансы',shift:'Смена',timer:'Таймер',plan:'Расписание',habits:'Привычки',events:'События'}
+const themes={neon:'Неон',iris:'Ирис',mint:'Мята',sunset:'Закат'}
 const defaults={
  tasks:[],habits:[],transactions:[],
  workouts:[],goals:[],events:[],sessions:[],
@@ -737,7 +757,7 @@ const defaults={
   name:'',
   workStart:'08:45',lunchStart:'13:00',lunchEnd:'13:45',
   workEnd:'17:30',
-  workDays:'1,2,3,4,5',
+  workDays:'1,2,3,4,5',theme:'neon',hidden:[],lead:-1,
   reserve:0,
   bills:0,
   startBalance:0
@@ -780,9 +800,10 @@ function shiftState(now,s){
  return state('РАБОТА','До окончания смены',end)
 }
 function updatePanel(){
+ if($('systemClock'))$('systemClock').textContent=new Date().toLocaleTimeString('ru-RU')
  if(!$('workStatus'))return
  const now=new Date(),x=shiftState(now,db.settings)
- $('systemClock').textContent=now.toLocaleTimeString('ru-RU')
+
  $('workStatus').textContent=x.mode
  $('workLabel').textContent=x.label
  $('workCountdown').textContent=duration(x.remaining)
@@ -802,10 +823,12 @@ function loadData(data){
  check(s&&text(s.name)&&validShift(s)&&text(s.workDays)&&/^(?:[0-6](?:,[0-6])*)?$/.test(s.workDays))
  check([s.startBalance,s.reserve,s.bills].every(Number.isFinite))
  const settings={...defaults.settings,...s}
+ check(Object.keys(themes).includes(settings.theme)&&[-1,0,5,15,30,60].includes(settings.lead))
+ check(Array.isArray(settings.hidden)&&settings.hidden.every(k=>Object.keys(blocks).includes(k)))
  if(!('lunchStart' in s)&&!hasLunch(settings))settings.lunchStart=settings.lunchEnd=''
  check(hasLunch(settings)||(settings.lunchStart===''&&settings.lunchEnd===''))
  const rules={
-  tasks:x=>date(x.date)&&typeof x.done==='boolean'&&[x.time,x.end].every(v=>v===undefined||v===''||validTime(v)),
+  tasks:x=>(x.createdAt===undefined||durationOK(x.createdAt))&&date(x.date)&&typeof x.done==='boolean'&&[x.time,x.end].every(v=>v===undefined||v===''||validTime(v)),
   habits:x=>Array.isArray(x.dates)&&x.dates.every(date),
   sessions:x=>date(x.date)&&durationOK(x.ms),
   transactions:x=>date(x.date)&&Number.isFinite(x.amount)&&text(x.category),
@@ -852,6 +875,47 @@ function save(){
  }
 }
 
+function reminders(tasks,lead,now){
+ if(lead<0)return []
+ const result=[]
+ for(const t of tasks){
+  if(t.done||!t.time)continue
+  const start=+new Date(t.date+'T'+t.time)
+  if(!(start>now))continue
+  const early=start-lead*60000
+  const at=t.createdAt>early?start:early
+  if(at<=now)continue
+  result.push({title:'CHRONOS · '+t.time,body:t.name,schedule:{at:new Date(at)}})
+ }
+ return result.sort((a,b)=>a.schedule.at-b.schedule.at).slice(0,100)
+  .map((item,i)=>({...item,id:50000+i}))
+}
+
+let reminderQueue=Promise.resolve()
+function queueReminders(prompt=false){
+ const cap=window.Capacitor
+ if(!cap?.isNativePlatform?.()||!cap.nativePromise||unreadable)return
+ const call=(method,options={})=>cap.nativePromise('LocalNotifications',method,options)
+ reminderQueue=reminderQueue.then(async()=>{
+  const lead=db.settings.lead
+  if(lead>=0){
+   const permission=await call(prompt?'requestPermissions':'checkPermissions')
+   if(permission.display!=='granted'){
+    if(prompt)alert('Разреши уведомления CHRONOS в настройках Android.')
+    return
+   }
+  }
+  const pending=await call('getPending')
+  const old=pending.notifications.filter(x=>x.id>=50000&&x.id<50100).map(({id})=>({id}))
+  if(old.length)await call('cancel',{notifications:old})
+  const notifications=reminders(db.tasks,lead,Date.now())
+  if(notifications.length)await call('schedule',{notifications})
+ }).catch(()=>{
+  $('warning').textContent='Не удалось обновить напоминания. Проверь разрешения Android.'
+ })
+ return reminderQueue
+}
+
 function refresh(){
  save()
  render()
@@ -872,6 +936,7 @@ function removeItem(key,id){
  if(!confirm('Удалить запись?'))return
  db[key]=db[key].filter(x=>x.id!==id)
  refresh()
+ if(key==='tasks')queueReminders()
 }
 
 function del(k,id){
@@ -947,6 +1012,7 @@ function toggleTask(id){
  const t=db.tasks.find(x=>x.id===id)
  t.done=!t.done
  refresh()
+ queueReminders()
 }
 
 function taskList(date){
@@ -1035,7 +1101,8 @@ function home(){
  'Привет, '+esc(db.settings.name):'Твой день'}</h2>
 
 
-<div class="row">
+<button class="full insight" onclick="go('analytics')">▥  Аналитика  ›</button>
+ ${Object.entries({clock:`<div class="row">
   <div class="system-clock" id="systemClock">
     00:00:00
   </div>
@@ -1044,7 +1111,8 @@ function home(){
     ● SYSTEM OK
   </span>
 </div>
-<div class="card hero">
+`,
+ progress:`<div class="card hero">
  <div class="row">
  <span>◈ Прогресс дня</span>
  <b class="gold">${pct}%</b>
@@ -1053,7 +1121,8 @@ function home(){
  <div class="muted">Выполнено ${done} из ${all}</div>
  </div>
 
- <div class="grid">
+ `,
+ cash:`<div class="grid">
  <div class="card" onclick="go('money')">
  <div class="muted">Деньги</div>
  <div class="gold" style="font-size:21px;margin-top:8px">
@@ -1065,7 +1134,8 @@ function home(){
  </div></div>
 
 
-<div class="card work-panel">
+`,
+ shift:`<div class="card work-panel">
 
   <div class="row">
 
@@ -1114,21 +1184,25 @@ function home(){
   </div>
 
 </div>
-<h3>◈ Текущая деятельность</h3>
+`,
+ timer:`<h3>◈ Текущая деятельность</h3>
  ${timerCard()}
 
- <h3>◈ Расписание</h3>
+ `,
+ plan:`<h3>◈ Расписание</h3>
  <div class="card">${taskList(today())}
  <button class="full" onclick="selected=today();go('plan')">
  + Запланировать дело
  </button></div>
 
- <h3>◈ Привычки</h3>
+ `,
+ habits:`<h3>◈ Привычки</h3>
  <div class="card">${habitList()}
  <button class="full" onclick="go('habits')">
  Управление привычками</button></div>
 
- <h3>◈ Ближайшие события</h3>
+ `,
+ events:`<h3>◈ Ближайшие события</h3>
  <div class="card">
  ${events.map(e=>`<div class="item">
  <div class="grow">🎁 ${esc(e.name)}</div>
@@ -1136,6 +1210,8 @@ function home(){
  </div>`).join('')||empty('Нет предстоящих событий')}
  <button class="full" onclick="go('events')">
  Все события</button></div>`
+ }).filter(([k])=>!db.settings.hidden.includes(k)).map(([,html])=>html).join('')}
+ <button class="full" onclick="go('settings')">Настроить экран</button>`
 }
 
 function plan(){
@@ -1183,7 +1259,8 @@ function addTask(){
  if(time&&end&&end<=time){
   return alert('Окончание должно быть позже начала')
  }
- add('tasks',{name,time,end,date:selected,done:false})
+ add('tasks',{name,time,end,date:selected,done:false,createdAt:Date.now()})
+ queueReminders()
 }
 
 function habits(){
@@ -1541,6 +1618,12 @@ function settings(){
  const s=db.settings
  return `<h2>⚙ Настройки</h2>
  <div class="card">
+ <label>Цветовая тема<select id="theme">${Object.entries(themes).map(([k,v])=>`<option value="${k}" ${s.theme===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <h3>На главном экране</h3>
+ <div class="grid">${Object.entries(blocks).map(([k,v])=>`<label class="choice"><input class="widget" type="checkbox" value="${k}" ${s.hidden.includes(k)?'':'checked'}>${v}</label>`).join('')}</div>
+ <label>Уведомления о задачах на Android<select id="lead">
+ ${[-1,0,5,15,30,60].map(n=>`<option value="${n}" ${s.lead===n?'selected':''}>${n<0?'Выключены':n===0?'В момент начала':'За '+n+' мин'}</option>`).join('')}</select></label>
+ <p class="muted">Для 100 ближайших невыполненных задач со временем. Если при создании до начала меньше выбранного интервала, напомним в момент начала.</p>
  <label>Как тебя называть?
  <input id="userName" value="${esc(s.name)}"></label>
  <h3>Рабочее расписание</h3>
@@ -1584,7 +1667,7 @@ function settings(){
  onchange="restore(this.files[0])"></label>
  <p class="muted">Файл содержит личные данные без шифрования.</p>
  </div>
- <p class="muted center">CHRONOS · NEON v0.4</p>`
+ <p class="muted center">CHRONOS · NEON v0.5</p>`
 }
 
 function saveSettings(){
@@ -1593,8 +1676,13 @@ function saveSettings(){
   workDays:[...document.querySelectorAll('.workDay:checked')].map(x=>x.value).join(',')}
  if(!validShift(s)||((s.lunchStart||s.lunchEnd)&&!hasLunch(s)))
   return alert('Проверь время смены и обеда. Обед должен быть внутри смены.')
+ s.hidden=[...document.querySelectorAll('.widget:not(:checked)')].map(x=>x.value)
+ s.theme=val('theme')
+ s.lead=Number(val('lead'))
  db.settings=s
- refresh()
+ save()
+ render()
+ queueReminders(true)
 }
 
 function backup(){
@@ -1629,13 +1717,67 @@ async function restore(file,undo=false){
   return alert('Восстановление не выполнено. Проверь файл и свободное место.')
  }
  unreadable=false
+ queueReminders()
  $('warning').textContent=''
  syncTimerNotification(false)
+}
+
+let period=7,focusDay=''
+function report(days,end=today()){
+ const dates=Array.from({length:days},(_,i)=>{
+  const d=parseDate(end)
+  d.setDate(d.getDate()+i-days+1)
+  return localDate(d)
+ })
+ const daily=dates.map(date=>{
+  const tasks=db.tasks.filter(t=>t.date===date)
+  return {date,count:tasks.length,done:tasks.filter(t=>t.done).length,
+   habits:db.habits.filter(h=>h.dates.includes(date))}
+ })
+ function groups(rows,key,value){
+  const totals=new Map()
+  for(const x of rows){
+   if(x.date<dates[0]||x.date>end||value(x)<=0)continue
+   const label=x[key].trim()||'Прочее'
+   totals.set(label,(totals.get(label)||0)+value(x))
+  }
+  return [...totals].sort((a,b)=>b[1]-a[1])
+ }
+ return {daily,count:daily.reduce((n,x)=>n+x.count,0),done:daily.reduce((n,x)=>n+x.done,0),
+  spending:groups(db.transactions,'category',x=>-x.amount),
+  time:groups(db.sessions,'name',x=>x.ms)}
+}
+function breakdown(title,rows,format){
+ const total=rows.reduce((n,[,v])=>n+v,0)
+ return `<section class="card breakdown"><h3>${title}</h3>
+ ${total?`<div class="big">${format(total)}</div>
+ ${rows.map(([name,v])=>`<div class="row"><span>${esc(name)}</span><b>${format(v)}</b></div>
+ ${progress(v/total*100)}`).join('')}`:empty('Нет записей за этот период')}</section>`
+}
+function analytics(){
+ const {daily,count,done,spending,time}=report(period)
+ const selectedDay=daily.find(d=>d.date===focusDay)||daily.at(-1)
+ const max=Math.max(1,...daily.map(d=>d.habits.length))
+ return `<h2>Аналитика</h2>
+ <div class="grid">${[7,30].map(n=>`<button class="${period===n?'primary':''}" onclick="period=${n};focusDay='';render()">${n} дней</button>`).join('')}</div>
+ <p class="muted">${dateLabel(daily[0].date)} — ${dateLabel(today())}</p>
+ <section class="card hero"><h3>Выполнение задач</h3>
+ ${count?`<div class="row"><b class="big gold">${Math.round(100*done/count)}%</b><span>${done} из ${count}</span></div>
+ <div class="bars">${daily.map(d=>`<i title="${d.date}: ${d.done} из ${d.count}" style="height:${d.count?100*d.done/d.count:0}%;opacity:${d.count?1:.2}"></i>`).join('')}</div>
+ <div class="row muted"><span>${dateLabel(daily[0].date)}</span><span>Сегодня</span></div>`:empty('Нет задач за этот период')}</section>
+ <section class="card"><h3>Карта привычек</h3>
+ <div class="muted">Чем ярче день, тем больше отметок. Нажми на дату для подробностей.</div>
+ <div class="heat">${daily.map(d=>`<button aria-label="${dateLabel(d.date)}, отметок: ${d.habits.length}" onclick="focusDay='${d.date}';render()" style="background:color-mix(in srgb,var(--accent) ${Math.round(45*d.habits.length/max)}%,#101827);border-color:${d===selectedDay?'var(--accent)':'transparent'}">${d.date.slice(-2)}</button>`).join('')}</div>
+ <b>${dateLabel(selectedDay.date)} · ${selectedDay.done} из ${selectedDay.count} задач</b>
+ <p>${selectedDay.habits.map(x=>esc(x.name)).join(' · ')||'Нет отметок привычек'}</p></section>
+ ${breakdown('Расходы по категориям',spending,money)}
+ ${breakdown('Время по занятиям',time,duration)}`
 }
 
 function more(){
  return `<h2>⚜ Разделы</h2>
  ${[
+ ['analytics','▥ Аналитика'],
  ['habits','🔥 Привычки'],
  ['workouts','🏋 Тренировки'],
  ['goals','🎯 Долгосрочные цели'],
@@ -1648,8 +1790,9 @@ function more(){
 }
 
 function render(){
+ document.body.dataset.theme=db.settings.theme
  const pages={
-  home,plan,habits,timer,money:finance,
+  home,plan,habits,timer,analytics,money:finance,
   workouts,goals,events,settings,more
  }
  $('content').innerHTML=pages[page]()
@@ -1674,10 +1817,11 @@ setInterval(()=>{
 },500)
 
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden)syncTimerNotification(false)
+ if(!document.hidden){syncTimerNotification(false);queueReminders()}
 })
 render()
 syncTimerNotification(false)
+queueReminders()
 </script>
 
 </body>

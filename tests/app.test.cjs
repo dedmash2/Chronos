@@ -18,7 +18,7 @@ const context = vm.createContext({
   document: {
     getElementById: element,
     addEventListener() {},
-    body: { classList: { toggle() {} } }
+    body: { dataset: {}, classList: { toggle() {} } }
   },
   window: { innerHeight: 800, addEventListener() {}, scrollTo() {} },
   localStorage: {
@@ -74,6 +74,9 @@ async function testRestore(){
  assert.equal(storage.get('chronos_v1'),old)
  await restore({...data,habits:[{name:'bad',id:'1',dates:null}]})
  assert.equal(storage.get('chronos_v1'),old)
+ delete data.settings.theme
+ delete data.settings.lead
+ delete data.settings.hidden
  delete data.settings.lunchStart
  delete data.settings.lunchEnd
  data.settings.name='Импорт'
@@ -88,8 +91,45 @@ async function testRestore(){
  context.localStorage.setItem=write
  await restore(data)
  assert.equal(run('db.settings.name'),'Импорт')
+ assert.equal(run('db.settings.theme'),'neon')
+ assert.equal(run('db.settings.lead'),-1)
+ assert.equal(run('db.settings.hidden.length'),0)
  await run('restore(null,true)')
  assert.equal(storage.get('chronos_v1'),old)
+ run(`db.tasks=[
+ {name:'А',date:'2026-12-19',time:'12:00',done:false},
+ {name:'Б',date:'2026-12-18',time:'12:00',done:true},
+ {name:'В',date:'2026-12-12',done:true}]
+ db.habits=[{name:'Вода',dates:['2026-12-19']}]
+ db.transactions=[{amount:-5,category:'Еда',date:'2026-12-18'},
+ {amount:-8,category:'Еда',date:'2026-12-19'},
+ {amount:20,category:'Еда',date:'2026-12-19'}]`)
+ const week=run("report(7,'2026-12-19')")
+ assert.equal(week.done,1)
+ assert.equal(week.count,2)
+ assert.equal(week.daily.at(-1).habits.length,1)
+ assert.equal(week.spending[0][1],13)
+ assert.equal(week.time[0][1],4500000)
+ assert.equal(run("report(30,'2026-12-19').count"),3)
+ run("go('analytics');period=30;render();go('settings');db.settings.hidden=['shift'];db.settings.theme='mint';go('home')")
+ assert.equal(context.document.body.dataset.theme,'mint')
+ assert.doesNotMatch(element('content').innerHTML,/id="workStatus"/)
+ assert.match(element('content').innerHTML,/id="systemClock"/)
+ run("Date.now=()=>+new Date('2026-12-19T11:00')")
+ assert.equal(run("reminders(db.tasks,15,Date.now()).length"),1)
+ assert.equal(run("reminders(db.tasks,15,Date.now())[0].schedule.at.getMinutes()"),45)
+ assert.equal(run("reminders(db.tasks,-1,Date.now()).length"),0)
+ assert.equal(run("reminders([{...db.tasks[0],createdAt:Date.now()+3000000}],15,Date.now())[0].schedule.at.getHours()"),12)
+ const calls=[]
+ context.window.Capacitor={isNativePlatform:()=>true,nativePromise:async(plugin,method,args)=>{
+  calls.push(method)
+  return {display:'granted',notifications:[{id:50000}]}
+ }}
+ await run('db.settings.lead=15;queueReminders(true)')
+ assert.deepEqual(calls,['requestPermissions','getPending','cancel','schedule'])
+ calls.length=0
+ await run('db.tasks[0].done=true;queueReminders()')
+ assert.deepEqual(calls,['checkPermissions','getPending','cancel'])
  console.log('CHRONOS application tests passed')
 }
 testRestore().catch(error=>{console.error(error);process.exitCode=1})
